@@ -17,6 +17,9 @@ console-game input and repairs the MersenneTwister random-number library.
   are available. `GotoXY` preserves one-based coordinates; `ClrScr` clears and
   homes the cursor. VT100 buffers support multi-digit positions and longer
   attributes, and bold reset uses SGR 22.
+- Screen-control procedures flush their escape sequences before returning.
+  Keyboard polling, key reads and delays also flush buffered `Out` output, so
+  game frames are visible before the program waits or polls again.
 - `crt` lives in `src/library/terminal` and is included in both conventional
   type models and the modular terminal profile. The native Windows manifest
   includes it; Windows input opening returns `FALSE`, with screen dimensions
@@ -48,9 +51,10 @@ Windows command file follows the updated source location.
 
 A clean GCC build on x86-64 Linux reproduces the saved bootstrap C sources and
 passes the full confidence suite. Both type models pass terminal output,
-keyboard polling and decoding, terminal restoration, MT19937 reference words,
-ranges, real values and Gaussian cache reset. The random-library checks compare
-10400 reference words in model 2 and 14300 in model C. Existing stack-fault
+immediate `ClrScr` flushing, keyboard polling and decoding, terminal restoration,
+MT19937 reference words, ranges, real values and Gaussian cache reset. The
+random-library checks compare 10400 reference words in model 2 and 14300 in
+model C. Existing stack-fault
 regressions also pass with GCC, Clang and TCC in both models.
 
 The non-network shared-library profile passes 271 ABI/load checks and its
