@@ -13,6 +13,7 @@ TYPE
 
   ErrorCode*  = INTEGER;
   FileHandle* = SYSTEM.ADDRESS;
+  TerminalState* = SYSTEM.ADDRESS;
   DirectoryHandle* = SYSTEM.ADDRESS;
   Directory = POINTER TO DirectoryDesc;
   DirectoryDesc = RECORD search, entry: SYSTEM.ADDRESS; first: BOOLEAN END;
@@ -624,6 +625,28 @@ VAR mode: SYSTEM.INT32;
 BEGIN RETURN GetConsoleMode(h, mode)
 END IsConsole;
 
+PROCEDURE -terminalUnsupported(): ErrorCode "ERROR_NOT_SUPPORTED";
+
+PROCEDURE CaptureTerminalState*(h: FileHandle; VAR state: TerminalState): ErrorCode;
+BEGIN state := 0; RETURN terminalUnsupported() END CaptureTerminalState;
+
+PROCEDURE RestoreTerminalState*(h: FileHandle; state: TerminalState): ErrorCode;
+BEGIN RETURN terminalUnsupported() END RestoreTerminalState;
+
+PROCEDURE ReleaseTerminalState*(VAR state: TerminalState);
+BEGIN state := 0 END ReleaseTerminalState;
+
+PROCEDURE CopyTerminalState*(source: TerminalState; VAR copy: TerminalState): ErrorCode;
+BEGIN copy := 0; RETURN terminalUnsupported() END CopyTerminalState;
+
+PROCEDURE MakeTerminalRaw*(state: TerminalState);
+BEGIN END MakeTerminalRaw;
+
+PROCEDURE SetTerminalTimeout*(state: TerminalState; tenths: INTEGER);
+BEGIN END SetTerminalTimeout;
+
+PROCEDURE GetTerminalSize*(h: FileHandle; VAR lines, columns: INTEGER): ErrorCode;
+BEGIN RETURN terminalUnsupported() END GetTerminalSize;
 
 PROCEDURE TestLittleEndian;
   VAR i: INTEGER;

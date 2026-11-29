@@ -330,6 +330,7 @@ cd %BUILDDIR%\%MODEL%
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/MathL.Mod
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/runtime/Texts.Mod
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/Oberon.Mod
+%ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/terminal/crt.Mod                  || exit /b
 cd %ROOTDIR%
 goto :eof
 
@@ -415,7 +416,6 @@ goto :eof
 :misc
 echo.Making misc library for -O%MODEL%
 cd %BUILDDIR%\%MODEL%
-%ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/misc/crt.Mod                     || exit /b
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/misc/Listen.Mod                  || exit /b
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/misc/MersenneTwister.Mod         || exit /b
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/misc/MultiArrays.Mod             || exit /b

@@ -1,210 +1,169 @@
-(*<* O2EXTENSIONS + *>
-<* IOVERFLOW - *>*)
 MODULE MersenneTwister;
 
-  IMPORT
-    SYS:=SYSTEM,(*Win:=Windows*) SysClock, MathL := LRealMath;
+IMPORT SYSTEM, Platform, MathL;
 
-  CONST
-    (* Period parameter *)
-    MT19937N*=624;
+CONST MT19937N* = 624; MT19937M = 397; Seed0 = 4357;
 
-    (* Period parameters *)
-    MT19937M=397;
-    (*MT19937MATRIXA  =SYS.VAL(SET,-1727483681(*9908b0dfH*)); (* -- constant vector a*)
-    MT19937UPPERMASK=SYS.VAL(SET,80000000H); (* -- most significant w-r bits*)
-    MT19937LOWERMASK=SYS.VAL(SET,7fffffffH); (* -- least significant r bits*)
+TYPE State* = ARRAY MT19937N OF SET;
 
-    (* Tempering parameters *)
-    TEMPERINGMASKB=SYS.VAL(SET,9d2c5680H);
-    TEMPERINGMASKC=SYS.VAL(SET,0efc60000H);
-*)
-    Seed0=4357;
-  TYPE
-    tMT19937StateArray=ARRAY MT19937N OF SET; (*-- the array for the state vector*)
+VAR Seed-: LONGINT;
+   mt: State; index: INTEGER;
+   matrix, maskB, maskC, multiplier: SET;
+   gaussValue: LONGREAL; gaussReady: BOOLEAN;
 
-  VAR
-    Seed-:LONGINT;
+PROCEDURE Word(value: LONGINT): SET;
+   VAR bits: SET; i: INTEGER;
+BEGIN
+   bits := {};
+   FOR i := 0 TO 31 DO
+      IF ODD(value) THEN INCL(bits, i) END;
+      value := value DIV 2
+   END;
+   RETURN bits
+END Word;
 
-    MT19937MATRIXA, MT19937UPPERMASK, MT19937LOWERMASK : SET;
-    TEMPERINGMASKB, TEMPERINGMASKC : SET;
-    mt : tMT19937StateArray;
-    mti: LONGINT; (*-- mti=MT19937N+1 means mt[] is not initialized*)
+PROCEDURE Signed(bits: SET): LONGINT;
+   VAR value: LONGINT; i: INTEGER;
+BEGIN
+   value := 0;
+   FOR i := 30 TO 0 BY -1 DO
+      value := value * 2;
+      IF i IN bits THEN INC(value) END
+   END;
+   IF 31 IN bits THEN value := value - 2147483647 - 1 END;
+   RETURN value
+END Signed;
 
-    GaussRandomBuf:LONGREAL;
-    GaussRandomBufFilled:BOOLEAN;
+PROCEDURE Add(a, b: SET): SET;
+   VAR carry: SET;
+BEGIN
+   WHILE b # {} DO
+      carry := a * b; a := a / b; b := SYSTEM.LSH(carry, 1)
+   END;
+   RETURN a
+END Add;
 
-  (* Initializing the array with a seed *)
-  PROCEDURE SetSeed*(seed:LONGINT);(* sgenrand_MT19937 *)
-    (*CONST
-      HighBits=SYS.VAL(SET, 0ffff0000H);*)
-    VAR
-      HighBits : SET;
-      i:LONGINT;
-    BEGIN
-      HighBits := SYS.VAL(SET, -65536(*0ffff0000H*));
-      Seed:=seed;
-      FOR i:=0 TO MT19937N-1 DO
-        mt[i]:=SYS.VAL(SET,seed) * HighBits;
-        seed:=69069*seed+1;
-        (*mt[i]:=mt[i] + (SYS.SHIFT(SYS.VAL(SET,seed) * HighBits,-16));*)
-        mt[i]:=mt[i] + SYS.VAL(SET, (SYS.LSH(seed * SYS.VAL(LONGINT, HighBits),-16)));
-        seed:=69069*seed+1;
+PROCEDURE NextSeed(value: SET): SET;
+   VAR result, factor: SET;
+BEGIN
+   result := {0}; factor := multiplier;
+   WHILE factor # {} DO
+      IF 0 IN factor THEN result := Add(result, value) END;
+      value := SYSTEM.LSH(value, 1); factor := SYSTEM.LSH(factor, -1)
+   END;
+   RETURN result
+END NextSeed;
+
+PROCEDURE SetSeed*(seed: LONGINT);
+   VAR value: SET; i: INTEGER;
+BEGIN
+   Seed := seed; value := Word(seed);
+   (* Preserve the 1999 MT19937 initializer, using arithmetic modulo 2^32. *)
+   FOR i := 0 TO MT19937N - 1 DO
+      mt[i] := value * {16..31};
+      value := NextSeed(value);
+      mt[i] := mt[i] + SYSTEM.LSH(value * {16..31}, -16);
+      value := NextSeed(value)
+   END;
+   index := MT19937N; gaussReady := FALSE
+END SetSeed;
+
+PROCEDURE SetSeeds*(seedarray: State);
+   VAR i: INTEGER; valid: BOOLEAN;
+BEGIN
+   valid := 31 IN seedarray[0];
+   FOR i := 1 TO MT19937N - 1 DO valid := valid OR (seedarray[i] # {}) END;
+   ASSERT(valid, 100);
+   FOR i := 0 TO MT19937N - 1 DO mt[i] := seedarray[i] END;
+   index := MT19937N; gaussReady := FALSE
+END SetSeeds;
+
+PROCEDURE NextWord(): SET;
+   VAR i: INTEGER; y: SET;
+BEGIN
+   IF index >= MT19937N THEN
+      IF index > MT19937N THEN SetSeed(Seed0) END;
+      FOR i := 0 TO MT19937N - 1 DO
+         y := mt[i] * {31} + mt[(i + 1) MOD MT19937N] * {0..30};
+         mt[i] := mt[(i + MT19937M) MOD MT19937N] / SYSTEM.LSH(y, -1);
+         IF 0 IN y THEN mt[i] := mt[i] / matrix END
       END;
-      mti := MT19937N;
-    END SetSeed;
+      index := 0
+   END;
+   y := mt[index]; INC(index);
+   y := y / SYSTEM.LSH(y, -11);
+   y := y / (SYSTEM.LSH(y, 7) * maskB);
+   y := y / (SYSTEM.LSH(y, 15) * maskC);
+   RETURN y / SYSTEM.LSH(y, -18)
+END NextWord;
 
-  (* Initialization by array of seeds *)
-  PROCEDURE SetSeeds*(seedarray:tMT19937StateArray); (* lsgenrand_MT19937 *)
-    VAR
-      i:LONGINT;
-    BEGIN
-      FOR i:=0 TO MT19937N-1 DO
-        mt[i]:=seedarray[i];
-      END;
-      mti:=MT19937N;
-    END SetSeeds;
+(* Return a signed 32-bit word, sign-extended when LONGINT is wider. *)
+PROCEDURE Int*(): LONGINT;
+BEGIN RETURN Signed(NextWord()) END Int;
 
-  (* random longint (full range) *)
-  PROCEDURE Int*():LONGINT; (* genrand_MT19937 *)
-    TYPE
-      ar=ARRAY 2 OF SET;
-    VAR
-      mag01:ARRAY 2 OF SET;
-      y:SET;
-      kk:LONGINT;
-    BEGIN
-      mag01[0]:={};
-      mag01[1]:=MT19937MATRIXA;
+PROCEDURE Randomize*;
+   VAR seconds, microseconds: LONGINT;
+BEGIN
+   Platform.GetTimeOfDay(seconds, microseconds);
+   SetSeed(Signed(Word(seconds) / SYSTEM.LSH(Word(microseconds), 11)))
+END Randomize;
 
-      IF mti>=MT19937N THEN (* generate MT19937N longints at one time *)
-        IF mti=(MT19937N+1) THEN  (*-- if sgenrand_MT19937() has not been called,*)
-          SetSeed(Seed0);   (*-- default initial seed is used*)
-        END;
-        FOR kk:=0 TO MT19937N-MT19937M-1 DO
-           y:=(mt[kk] * MT19937UPPERMASK) + (mt[kk+1] * MT19937LOWERMASK);
-           (*mt[kk]:=mt[kk+MT19937M]/SYS.SHIFT(y,-1)/mag01[SYS.VAL(LONGINT,y * {0})];*)
-           
-	   (*mt[kk]:=mt[kk+MT19937M]/SYS.LSH(y,-1)/mag01[SYS.VAL(LONGINT,y * {0})];*)
-	   mt[kk]:=mt[kk+MT19937M]/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-1))/mag01[SYS.VAL(LONGINT,y * {0})];
+PROCEDURE IntRange*(range: LONGINT): LONGINT;
+   VAR value, limit: LONGINT; bits: SET; left: INTEGER;
+BEGIN
+   ASSERT(range > 0, 100);
+   (* Rejection avoids modulo bias and supports either LONGINT width. *)
+   REPEAT
+      value := 0; limit := range - 1; left := 0;
+      WHILE limit > 0 DO
+         IF left = 0 THEN bits := NextWord(); left := 32 END;
+         value := value * 2;
+         IF 0 IN bits THEN INC(value) END;
+         bits := SYSTEM.LSH(bits, -1); DEC(left); limit := limit DIV 2
+      END
+   UNTIL value < range;
+   RETURN value
+END IntRange;
 
-	   (*mt[kk] := mt[kk+MT19937M];
-	   mt[kk] := mt[kk]/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-1));
-	   mt[kk] := mt[kk] / mag01[SYS.VAL(LONGINT,y * {0})];*)
-        END;
-        FOR kk:=MT19937N-MT19937M TO MT19937N-2 DO
-          y:=(mt[kk] * MT19937UPPERMASK) + (mt[kk+1] * MT19937LOWERMASK);
-          (*mt[kk]:=mt[kk+(MT19937M-MT19937N)]/SYS.LSH(y,-1)/mag01[SYS.VAL(LONGINT,y * {0})];*)
-          mt[kk]:=mt[kk+(MT19937M-MT19937N)]/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-1))/mag01[SYS.VAL(LONGINT,y * {0})];
-        END;
-        y:=(mt[MT19937N-1] * MT19937UPPERMASK) + (mt[0] * MT19937LOWERMASK);
-        (*mt[MT19937N-1]:=mt[MT19937M-1]/SYS.LSH(y,-1)/mag01[SYS.VAL(LONGINT,y* {0})];*)
-        mt[MT19937N-1]:=mt[MT19937M-1]/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-1))/mag01[SYS.VAL(LONGINT,y* {0})];
-        mti:=0;
-      END;
-      y:=mt[mti]; INC(mti);
-      y:=y/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-11));
-      y:=y/(SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),7)) * TEMPERINGMASKB);
-      y:=y/(SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),15)) * TEMPERINGMASKC);
-      y:=y/SYS.VAL(SET, SYS.LSH(SYS.VAL(LONGINT, y),-18));
-      RETURN SYS.VAL(LONGINT,y);
-    END Int;
+PROCEDURE Real*(): LONGREAL;
+   VAR bits: SET; value: LONGREAL; i: INTEGER;
+BEGIN
+   bits := NextWord(); value := 0;
+   FOR i := 31 TO 0 BY -1 DO
+      value := value * 2;
+      IF i IN bits THEN value := value + 1 END
+   END;
+   RETURN value / 4294967296.0
+END Real;
 
-  (*randomization*)
-  PROCEDURE Randomize*(); (* Randomize_MT19937 *)
-    VAR sec, usec, l : LONGINT;
-      (*ST:Win.SYSTEMTIME;*)
-    BEGIN
-      (*Win.GetSYS.emTime(ST);
-      SetSeed(((SYS.VAL(LONGINT,ST.wHour)*60+ST.wMinute)*60+ST.wSecond)*1000+S
-T.wMilliseconds);*)
-    l := SysClock.GetTimeOfDay(sec, usec);
-    IF l = 0 THEN SetSeed(sec*usec) ELSE HALT(1) END
-    (*IF l = 0 THEN SetSeed(sec*1000 + usec / 1000) ELSE HALT(1) END*) (* this way it'll repeat every 24 days; -- noch *)
-    (*IF l = 0 THEN SetSeed(sec*100 + usec / 100) ELSE HALT(1) END*) (* this way it'll repeat every 248 days; -- noch *)
-    END Randomize;
-
-  (*integer RANDOM with positive range*)
-  (*-- bug fixed 21.6.2000.*)
-  PROCEDURE IntRange*(Range:LONGINT):LONGINT; (* RandInt_MT19937 *)
-    TYPE
-    VAR
-      (*X:SYS.CARD64;*)
-      X:LONGINT;
-    BEGIN
-      X:=Range;
-      (*X:=X * SYS.VAL(SYS.CARD64,Int());*)
-      X:=X * Int();
-      SYS.MOVE(SYS.ADR(X)+SIZE(INTEGER)(*4*),SYS.ADR(Range),SIZE(INTEGER)(*4*));
-      RETURN Range;
-    END IntRange;
-
-  (*float RANDOM on 0..1 interval*)
-  PROCEDURE Real*():LONGREAL; (* RandFloat_MT19937 *)
-    VAR l : LONGINT;
-    BEGIN
-      (*RETURN SYS.VAL(SYS.CARD32,Int())/(1.0*MAX(SYS.CARD32)+1)*)
-      l := Int();
-      RETURN l/(1.0*MAX(LONGINT)+1)
-    END Real;
-
-  PROCEDURE Gauss*(mean,std:LONGREAL):LONGREAL;
-    VAR
-      r1,r2,s,result:LONGREAL;
-    BEGIN
-      IF GaussRandomBufFilled THEN
-        result:=GaussRandomBuf*std+mean
-      ELSE
-        REPEAT
-          r1:=2*Real()-1;
-          r2:=2*Real()-1;
-          s:=r1*r1+r2*r2;
-        UNTIL s<1;
-        s:=MathL.sqrt((-2*MathL.ln(s))/s);
-        result:=r1*s*std+mean;
-        GaussRandomBuf:=r2*s;
-      END;
-      (*GaussRandomBufFilled:=NOT GaussRandomBufFilled;*)
-      GaussRandomBufFilled := ~GaussRandomBufFilled;
-      RETURN result
-    END Gauss;
+PROCEDURE Gauss*(mean, std: LONGREAL): LONGREAL;
+   VAR r1, r2, s: LONGREAL;
+BEGIN
+   ASSERT(std >= 0, 100);
+   IF gaussReady THEN
+      gaussReady := FALSE; RETURN mean + std * gaussValue
+   END;
+   REPEAT
+      r1 := 2 * Real() - 1; r2 := 2 * Real() - 1;
+      s := r1 * r1 + r2 * r2
+   UNTIL (s > 0) & (s < 1);
+   s := MathL.sqrt((-2 * MathL.ln(s)) / s);
+   gaussValue := r2 * s; gaussReady := TRUE;
+   RETURN mean + std * r1 * s
+END Gauss;
 
 BEGIN
-  MT19937MATRIXA := SYS.VAL(SET,-1727483681)(*9908b0dfH*); (* -- constant vector a*)
-  MT19937UPPERMASK := SYS.VAL(SET,80000000H); (* -- most significant w-r bits*)
-  MT19937LOWERMASK := SYS.VAL(SET, 2147483647 (* 7fffffffH*)); (* -- least significant r bits*)
-
-  (* Tempering parameters *)
-  TEMPERINGMASKB := SYS.VAL(SET, -1658038656  (*9d2c5680H*));
-  TEMPERINGMASKC := SYS.VAL(SET, -272236544 (*0efc60000H*));
-  Seed:=Seed0;
-  mti:=MT19937N+1;
-  GaussRandomBufFilled:=FALSE;
+   matrix := Word(-1727483681); maskB := Word(-1658038656);
+   maskC := Word(-272236544); multiplier := Word(69069);
+   Seed := Seed0; index := MT19937N + 1; gaussReady := FALSE
 END MersenneTwister.
 
 (*----------------------------------------------------------------------
    Mersenne Twister: A 623-Dimensionally Equidistributed Uniform
    Pseudo-Random Number Generator.
 
-   What is Mersenne Twister?
-   Mersenne Twister(MT) is a pseudorandom number generator developped by
-   Makoto Matsumoto and Takuji Nishimura (alphabetical order) during
-   1996-1997. MT has the following merits:
-   It is designed with consideration on the flaws of various existing
-   generators.
-   Far longer period and far higher order of equidistribution than any
-   other implemented generators. (It is proved that the period is 2^19937-1,
-   and 623-dimensional equidistribution property is assured.)
-   Fast generation. (Although it depends on the system, it is reported that
-   MT is sometimes faster than the standard ANSI-C library in a system
-   with pipeline and cache memory.)
-   Efficient use of the memory. (The implemented C-code mt19937.c
-   consumes only 624 words of working area.)
-
-   home page
-     http://www.math.keio.ac.jp/~matumoto/emt.html
-   original c source
-     http://www.math.keio.ac.jp/~nisimura/random/int/mt19937int.c
+   Original 1999 implementation:
+   https://www.math.sci.hiroshima-u.ac.jp/m-mat/MT/VERSIONS/C-LANG/991029/mt19937int.c
 
    Coded by Takuji Nishimura, considering the suggestions by
    Topher Cooper and Marc Rieffel in July-Aug. 1997.
@@ -234,10 +193,7 @@ END MersenneTwister.
    ACM Transactions on Modeling and Computer Simulation,
    Vol. 8, No. 1, January 1998, pp 3--30.
 
-
-  Translated to OP and Delphi interface added by Roman Krejci (6.12.1999)
-
-  http://www.rksolution.cz/delphi/tips.htm
-
-  Revised 21.6.2000: Bug in the function RandInt_MT19937 fixed
+   Translated to OP and Delphi interface added by Roman Krejci (6.12.1999)
+   http://www.rksolution.cz/delphi/tips.htm
+   Revised 21.6.2000: Bug in the function RandInt_MT19937 fixed
 ----------------------------------------------------------------------*)

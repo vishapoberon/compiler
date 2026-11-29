@@ -482,11 +482,21 @@ MODULE Heap;
   END CommitFree;
 
   PROCEDURE InstallTermHandler*(handler: Command): BOOLEAN;
-    VAR owner: Module; t: Termination;
+    VAR owner: Module; t: Termination; c: Cmd;
   BEGIN
     IF handler = NIL THEN RETURN FALSE END;
     owner := ProcedureModule(CommandAddress(handler));
-    IF owner = NIL THEN RETURN FALSE END;
+    IF owner = NIL THEN
+      (* Conventional modules register commands without native procedure metadata. *)
+      owner := S.VAL(Module, modules);
+      LOOP
+        IF owner = NIL THEN RETURN FALSE END;
+        c := owner.cmds;
+        WHILE (c # NIL) & (c.cmd # handler) DO c := c.next END;
+        IF c # NIL THEN EXIT END;
+        owner := owner.next
+      END
+    END;
     IF ModuleState(owner) > 2 THEN RETURN FALSE END;
     t := terminations;
     WHILE (t # NIL) & (t.owner # owner) DO t := t.next END;

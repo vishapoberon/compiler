@@ -1,7 +1,7 @@
 # Bundled libraries in import order. C has one source per C data model.
 # Conventional and modular builds share the unified oo2c module lists.
 MODULAR_CLI = Args Console
-MODULAR_TERMINAL = termios UnixTermios LineEditor
+MODULAR_TERMINAL = termios UnixTermios LineEditor crt
 MODULAR_V4 = Printer Sets
 MODULAR_PUNYCODE = Punycode IDNAMapping IDNAData UnicodeNFC IDNA
 MODULAR_OOC = LowReal LowLReal RealMath OakMath LRealMath \
@@ -36,7 +36,7 @@ MODULAR_ULM = Types Objects Priorities Disciplines Services \
  BlockCiphers AsymmetricCiphers Conclusions RandomGenerators \
  TCrypt IntOperations
 MODULAR_POW = powStrings
-MODULAR_MISC = crt Listen MersenneTwister MultiArrays MultiArrayRiders
+MODULAR_MISC = Listen MersenneTwister MultiArrays MultiArrayRiders
 MODULAR_ARCHIVE = Zlib ZlibBuffers ZlibInflate ZlibDeflate ZlibReaders \
  ZlibWriters Zip GZReaders GZWriters
 MODULAR_S3 = BTrees MD5 ethSets Zlib ZlibBuffers ZlibInflate \

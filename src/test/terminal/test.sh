@@ -2,7 +2,7 @@
 set -e
 . ../confidence/testenv.sh
 
-# Compile only test code: the three terminal modules and their headers/symbols
+# Compile only test code: terminal modules and their headers/symbols
 # must come from the installed conventional libraries, in both type models.
 for model in 2 C; do
   CFLAGS="${CFLAGS:-} -D_XOPEN_SOURCE=700" $OBECOMP -O$model ../hresh/TestTerminalNative.Mod -s
@@ -19,6 +19,7 @@ for model in 2 C; do
   printf 'first\nsecond\r\noversized\n\nlast' | ./TestLineEditor >result
   printf 'standalone terminal library tests passed\n' >result-expected
   diff -b result-expected result
+  sh ../../tools/make/python.sh test-crt.py --voc "$1/bin/voc" --vocroot "$1" --model "$model" --work "$PWD/../../../build/crt-tests/$model"
 done
 
 echo 'Conventional Unix terminal libraries passed in both type models.'

@@ -4,12 +4,15 @@
 | --- | --- |
 | `Args.Mod`, `Console.Mod` | Command-line arguments and console output, from Josef Templ's Ofront |
 | `Out.Mod`, `In.Mod`, `Files.Mod`, `Reals.Mod`, `Strings.Mod`, `Math.Mod`, `MathL.Mod`, `Oberon.Mod` | Standard I/O, utility, math, and system modules used by runtime components |
-| `terminal/` | `LineEditor` for line editing; `termios` and `UnixTermios` for Unix terminal settings |
-| `misc/` | Other libraries, including `crt`, `Listen`, `MersenneTwister` and multidimensional arrays |
+| `terminal/` | `crt` for console games; `LineEditor` for line editing; `termios` and `UnixTermios` for Unix terminal settings |
+| `misc/` | Other libraries, including `Listen`, `MersenneTwister` and multidimensional arrays |
 
 `make` at the repository root builds these into `libvoc`. `Args`, `Console`
 and `misc` are available in model 2. The Unix terminal modules are available
 in both model 2 (`-O2`) and model C (`-OC`).
+
+See [console games with crt](../../doc/ConsoleGames.md) and
+[MersenneTwister](../../doc/MersenneTwister.md) for usage and regression tests.
 
 For individual shared modules, use `make modular-library`.
 `make modular-runtime` builds just the runtime and terminal modules.

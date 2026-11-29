@@ -20,7 +20,7 @@ CONST
 
    (* reset *)
    ResetAll*        = "0m";
-   ResetBold*       = "21m";
+   ResetBold*       = "22m";
    ResetDim*        = "22m";
    ResetUnderlined* = "24m";
    ResetBlink*      = "25m";
@@ -66,7 +66,7 @@ CONST
    BWhite*       = "107m";
 
    VAR
-      CSI* : ARRAY 5 OF CHAR;
+      CSI* : ARRAY 8 OF CHAR;
       tmpstr : ARRAY 32 OF CHAR;
 
    (* IntToStr routine taken from
@@ -90,10 +90,8 @@ CONST
    VAR
      b : ARRAY 21 OF CHAR;
      s, e: INTEGER;
-     maxLength : SHORTINT; (* maximum number of digits representing a LONGINT value *)
    BEGIN
-     IF SIZE(LONGINT) = 4 THEN maxLength := 11 END;
-     IF SIZE(LONGINT) = 8 THEN maxLength := 20 END;
+     IF LEN(str) = 0 THEN RETURN END;
      (* build representation in string 'b' *)
      IF int = MIN(LONGINT) THEN (* smallest LONGINT, -int is an overflow *)
        IF SIZE(LONGINT) = 4 THEN
@@ -123,7 +121,7 @@ CONST
 
    PROCEDURE EscSeq0 (letter : ARRAY OF CHAR);
       VAR
-       cmd : ARRAY 9 OF CHAR;
+       cmd : ARRAY 32 OF CHAR;
    BEGIN
       COPY(CSI, cmd);
       Strings.Append (letter, cmd);
@@ -131,8 +129,8 @@ CONST
    END EscSeq0;
 
    PROCEDURE EscSeq (n : INTEGER; letter : ARRAY OF CHAR);
-      VAR nstr : ARRAY 2 OF CHAR;
-       cmd : ARRAY 7 OF CHAR;
+      VAR nstr : ARRAY 16 OF CHAR;
+       cmd : ARRAY 40 OF CHAR;
    BEGIN
       IntToStr (n, nstr);
       COPY(CSI, cmd);
@@ -142,8 +140,8 @@ CONST
    END EscSeq;
 
   PROCEDURE EscSeqSwapped (n : INTEGER; letter : ARRAY OF CHAR);
-      VAR nstr : ARRAY 2 OF CHAR;
-       cmd : ARRAY 7 OF CHAR;
+      VAR nstr : ARRAY 16 OF CHAR;
+       cmd : ARRAY 40 OF CHAR;
    BEGIN
       IntToStr (n, nstr);
       COPY(CSI, cmd);
@@ -153,8 +151,8 @@ CONST
    END EscSeqSwapped;
 
    PROCEDURE EscSeq2(n, m : INTEGER; letter : ARRAY OF CHAR);
-      VAR nstr, mstr : ARRAY 5 OF CHAR;
-          cmd : ARRAY 12 OF CHAR;
+      VAR nstr, mstr : ARRAY 16 OF CHAR;
+          cmd : ARRAY 48 OF CHAR;
    BEGIN
       IntToStr(n, nstr);
       IntToStr(m, mstr);
@@ -170,7 +168,7 @@ CONST
 
    PROCEDURE Reset*;
       VAR
-       cmd : ARRAY 6 OF CHAR;
+       cmd : ARRAY 8 OF CHAR;
    BEGIN
       COPY(Escape, cmd);
       Strings.Append("c", cmd);
@@ -292,6 +290,12 @@ CONST
          EscSeq2(n, m, 'm');
    END SGR2;
 
+   PROCEDURE IL*(n: INTEGER);
+   BEGIN EscSeq(n, 'L') END IL;
+
+   PROCEDURE DL*(n: INTEGER);
+   BEGIN EscSeq(n, 'M') END DL;
+
 (* Device Status Report
    Reports the cursor position (CPR) to the application as (as though typed at the keyboard) ESC[n;mR, where n is the row and m is the column.)  *)
 
@@ -327,7 +331,7 @@ CONST
    END DECTCEMh;
 
    PROCEDURE SetAttr*(attr : ARRAY OF CHAR);
-   VAR tmpstr : ARRAY 16 OF CHAR;
+   VAR tmpstr : ARRAY 32 OF CHAR;
    BEGIN
       COPY(CSI, tmpstr);
       Strings.Append(attr, tmpstr);
