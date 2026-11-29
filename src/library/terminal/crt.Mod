@@ -1,6 +1,6 @@
 MODULE crt;
 
-IMPORT SYSTEM, Platform, Heap, VT100;
+IMPORT SYSTEM, Platform, Heap, Out, VT100;
 
 CONST
    Black* = 0; Blue* = 1; Green* = 2; Cyan* = 3;
@@ -25,6 +25,9 @@ VAR
    isOpen: BOOLEAN;
    pending: Bytes;
    head, count: INTEGER;
+
+PROCEDURE FlushOutput;
+BEGIN Out.Flush END FlushOutput;
 
 PROCEDURE SetMode(mode: Platform.TerminalState): BOOLEAN;
    VAR error: Platform.ErrorCode;
@@ -161,6 +164,7 @@ PROCEDURE KeyPressed*(): BOOLEAN;
    VAR ch: CHAR;
 BEGIN
    IF ~isOpen THEN RETURN FALSE END;
+   FlushOutput;
    IF count > 0 THEN RETURN TRUE END;
    IF ReadWithMode(rawPoll, ch) THEN Queue(ch); RETURN TRUE END;
    RETURN FALSE
@@ -169,37 +173,39 @@ END KeyPressed;
 PROCEDURE ReadKey*(): INTEGER;
    VAR ch: CHAR;
 BEGIN
-   IF ~isOpen OR ~ReadByte(ch) THEN RETURN KeyNone END;
+   IF ~isOpen THEN RETURN KeyNone END;
+   FlushOutput;
+   IF ~ReadByte(ch) THEN RETURN KeyNone END;
    IF ch = 1BX THEN RETURN ParseEscape() END;
    RETURN ORD(ch)
 END ReadKey;
 
 PROCEDURE ClrScr*;
-BEGIN VT100.ED(2); VT100.CUP(1, 1) END ClrScr;
+BEGIN VT100.ED(2); VT100.CUP(1, 1); FlushOutput END ClrScr;
 
 PROCEDURE EraseDisplay*;
-BEGIN VT100.ED(2) END EraseDisplay;
+BEGIN VT100.ED(2); FlushOutput END EraseDisplay;
 
 PROCEDURE ClrEol*;
-BEGIN VT100.EL(0) END ClrEol;
+BEGIN VT100.EL(0); FlushOutput END ClrEol;
 
 PROCEDURE DelLine*;
-BEGIN VT100.DL(1) END DelLine;
+BEGIN VT100.DL(1); FlushOutput END DelLine;
 
 PROCEDURE InsLine*;
-BEGIN VT100.IL(1) END InsLine;
+BEGIN VT100.IL(1); FlushOutput END InsLine;
 
 PROCEDURE cursoroff*;
-BEGIN VT100.DECTCEMl END cursoroff;
+BEGIN VT100.DECTCEMl; FlushOutput END cursoroff;
 
 PROCEDURE cursoron*;
-BEGIN VT100.DECTCEMh END cursoron;
+BEGIN VT100.DECTCEMh; FlushOutput END cursoron;
 
 PROCEDURE GotoXY*(x, y: INTEGER);
-BEGIN VT100.CUP(y, x) END GotoXY;
+BEGIN VT100.CUP(y, x); FlushOutput END GotoXY;
 
 PROCEDURE Delay*(ms: INTEGER);
-BEGIN Platform.Delay(ms) END Delay;
+BEGIN FlushOutput; Platform.Delay(ms) END Delay;
 
 PROCEDURE ScreenWidth*(): INTEGER;
    VAR rows, columns: INTEGER;
@@ -220,13 +226,13 @@ BEGIN
 END ScreenHeight;
 
 PROCEDURE HighVideo*;
-BEGIN VT100.SetAttr(VT100.Bold) END HighVideo;
+BEGIN VT100.SetAttr(VT100.Bold); FlushOutput END HighVideo;
 
 PROCEDURE LowVideo*;
-BEGIN VT100.SetAttr(VT100.ResetBold) END LowVideo;
+BEGIN VT100.SetAttr(VT100.ResetBold); FlushOutput END LowVideo;
 
 PROCEDURE NormVideo*;
-BEGIN VT100.SetAttr(VT100.ResetAll); TextAttr := LightGray END NormVideo;
+BEGIN VT100.SetAttr(VT100.ResetAll); TextAttr := LightGray; FlushOutput END NormVideo;
 
 PROCEDURE TextColor*(color: INTEGER);
    VAR c: INTEGER;
@@ -255,7 +261,7 @@ BEGIN
     | White: VT100.SetAttr(VT100.White)
    ELSE RETURN
    END;
-   TextAttr := color
+   TextAttr := color; FlushOutput
 END TextColor;
 
 PROCEDURE TextBackground*(color: INTEGER);
@@ -278,7 +284,8 @@ BEGIN
     | Yellow: VT100.SetAttr(VT100.BLightYellow)
     | White: VT100.SetAttr(VT100.BWhite)
    ELSE
-   END
+   END;
+   FlushOutput
 END TextBackground;
 
 BEGIN

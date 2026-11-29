@@ -34,6 +34,8 @@ def main():
                 b"\x1b[34;12H\x1b[2J\x1b[1;1H\x1b[1M\x1b[1L"
                 b"\x1b[22m\x1b[5m\x1b[92m\x1b[25m\x1b[97m\x1b[102m\x1b[0m\n")
     assert output == expected, (output, expected)
+    output = subprocess.check_output([str(executable), "clear"], cwd=work, env=env)
+    assert output == b"\x1b[2J\x1b[1;1H", output
     result = subprocess.run([str(executable), "pipe"], cwd=work, env=env,
                             input=b"", capture_output=True, timeout=10)
     assert result.returncode == 0 and result.stdout == b"pipe checks passed\n", result

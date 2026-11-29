@@ -55,7 +55,10 @@ process termination cannot guarantee terminal restoration.
 `GotoXY(x, y)` uses one-based column and row coordinates. `ClrScr` clears the
 screen and homes the cursor; `EraseDisplay` clears without moving it.
 `InsLine` and `DelLine` insert and delete a line. Cursor visibility, foreground
-and background colors, blinking and video attributes use ANSI escape sequences.
+and background colors, blinking and video attributes use ANSI escape sequences;
+these `crt` operations flush their output before returning. `KeyPressed()`,
+`ReadKey()` and `Delay()` also flush buffered `Out` output, so a game's display
+is sent before polling input, waiting for a key or pausing between frames.
 
 `ScreenWidth()` and `ScreenHeight()` query standard output, with fallbacks of
 80 columns and 24 rows. `TextAttr` records the last foreground color and blink

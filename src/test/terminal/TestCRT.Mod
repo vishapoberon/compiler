@@ -7,7 +7,9 @@ BEGIN
    ASSERT(crt.ReadKey() = crt.KeyNone, 100);
    ASSERT(~crt.KeyPressed(), 100);
    crt.Close;
-   IF mode = "output" THEN
+   IF mode = "clear" THEN
+      crt.ClrScr; Platform.Delay(10)
+   ELSIF mode = "output" THEN
       VT100.CUU(12345); VT100.CUP(12345, 23456);
       VT100.IL(12); VT100.DL(34);
       VT100.SetAttr("1;3;4;38;2;255;128;64m");
