@@ -46,9 +46,18 @@ Rebuild the runtime libraries, dependent programs and shared modules. The
 terminal module list is shared by conventional and modular builds, and the
 Windows command file follows the updated source location.
 
-Focused regressions pass on x86-64 Linux in both type models: terminal output,
+A clean GCC build on x86-64 Linux reproduces the saved bootstrap C sources and
+passes the full confidence suite. Both type models pass terminal output,
 keyboard polling and decoding, terminal restoration, MT19937 reference words,
-ranges, real values and Gaussian cache reset. Windows sources translate for
-both saved address layouts and type models; native Windows C compilation and
-execution remain untested. Native BSD and polpo validation of these changes
-remain pending.
+ranges, real values and Gaussian cache reset. The random-library checks compare
+10400 reference words in model 2 and 14300 in model C. Existing stack-fault
+regressions also pass with GCC, Clang and TCC in both models.
+
+The non-network shared-library profile passes 271 ABI/load checks and its
+consumer tests. Shared `crt` passes keyboard and cleanup regressions in both
+type models with embedded and dynamically linked cores. Shared MersenneTwister
+reference and numeric checks pass in model 2 with both core-linking modes.
+
+Windows sources translate for both saved address layouts and type models;
+native Windows C compilation and execution remain untested. Native BSD and
+polpo validation of these changes remain pending.
