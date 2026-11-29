@@ -1,4 +1,4 @@
-/* voc 5.4.2 [2026/11/24] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -41,11 +41,13 @@ export ADDRESS *Platform_DirectoryDesc__typ;
 export ADDRESS *Platform_FileIdentity__typ;
 
 export BOOLEAN Platform_Absent (INT16 e);
+export INT16 Platform_CaptureTerminalState (INT64 h, INT64 *state);
 export INT16 Platform_Chdir (CHAR *n, ADDRESS n__len);
 export INT16 Platform_Close (INT64 h);
 export INT16 Platform_CloseDirectory (INT64 *handle);
 export void Platform_CommandCritical (BOOLEAN enter);
 export BOOLEAN Platform_ConnectionFailed (INT16 e);
+export INT16 Platform_CopyTerminalState (INT64 source, INT64 *copy);
 export void Platform_Delay (INT32 ms);
 export BOOLEAN Platform_DifferentFilesystems (INT16 e);
 static void Platform_EnableVT100 (void);
@@ -54,6 +56,7 @@ export BOOLEAN Platform_ExecutablePath (CHAR *path, ADDRESS path__len);
 export void Platform_Exit (INT32 code);
 export void Platform_GetClock (INT32 *t, INT32 *d);
 export void Platform_GetEnv (CHAR *var, ADDRESS var__len, CHAR *val, ADDRESS val__len);
+export INT16 Platform_GetTerminalSize (INT64 h, INT16 *lines, INT16 *columns);
 export void Platform_GetTimeOfDay (INT32 *sec, INT32 *usec);
 export INT16 Platform_Identify (INT64 h, Platform_FileIdentity *identity, ADDRESS *identity__typ);
 export INT16 Platform_IdentifyByName (CHAR *n, ADDRESS n__len, Platform_FileIdentity *identity, ADDRESS *identity__typ);
@@ -62,6 +65,7 @@ export BOOLEAN Platform_Interrupted (INT16 e);
 export BOOLEAN Platform_IsConsole (INT64 h);
 export BOOLEAN Platform_IsDirectory (CHAR *path, ADDRESS path__len);
 export void Platform_MTimeAsClock (Platform_FileIdentity i, INT32 *t, INT32 *d);
+export void Platform_MakeTerminalRaw (INT64 state);
 export INT16 Platform_MaxNameLength (void);
 export INT16 Platform_MaxPathLength (void);
 export INT16 Platform_New (CHAR *n, ADDRESS n__len, INT64 *h);
@@ -74,7 +78,9 @@ export INT16 Platform_OpenDirectory (CHAR *path, ADDRESS path__len, INT64 *handl
 export INT16 Platform_Read (INT64 h, INT64 p, INT32 l, INT32 *n);
 export INT16 Platform_ReadBuf (INT64 h, SYSTEM_BYTE *b, ADDRESS b__len, INT32 *n);
 export INT16 Platform_ReadDirectory (INT64 handle, CHAR *name, ADDRESS name__len, BOOLEAN *done);
+export void Platform_ReleaseTerminalState (INT64 *state);
 export INT16 Platform_Rename (CHAR *o, ADDRESS o__len, CHAR *n, ADDRESS n__len);
+export INT16 Platform_RestoreTerminalState (INT64 h, INT64 state);
 export INT32 Platform_RunCommand (Platform_Command command);
 export BOOLEAN Platform_SameFile (Platform_FileIdentity i1, Platform_FileIdentity i2);
 export BOOLEAN Platform_SameFileTime (Platform_FileIdentity i1, Platform_FileIdentity i2);
@@ -82,6 +88,7 @@ export INT16 Platform_Seek (INT64 h, INT32 o, INT16 r);
 export void Platform_SetBadInstructionHandler (Platform_SignalHandler handler);
 export INT16 Platform_SetFileMTime (CHAR *n, ADDRESS n__len, INT32 year, INT32 month, INT32 day, INT32 hour, INT32 minute, INT32 second);
 export void Platform_SetMTime (Platform_FileIdentity *target, ADDRESS *target__typ, Platform_FileIdentity source);
+export void Platform_SetTerminalTimeout (INT64 state, INT16 tenths);
 export INT16 Platform_Size (INT64 h, INT32 *l);
 export INT16 Platform_Sync (INT64 h);
 export INT16 Platform_System (CHAR *cmd, ADDRESS cmd__len);
@@ -179,6 +186,7 @@ export BOOLEAN Platform_getEnv (CHAR *var, ADDRESS var__len, CHAR *val, ADDRESS 
 #define Platform_stmsec()	(INTEGER)st.wMilliseconds
 #define Platform_stsec()	(INTEGER)st.wSecond
 #define Platform_styear()	(INTEGER)st.wYear
+#define Platform_terminalUnsupported()	ERROR_NOT_SUPPORTED
 #define Platform_tous1970()	ul.QuadPart = (ul.QuadPart - 116444736000000000ULL)/10LL
 #define Platform_ulSec()	(LONGINT)(ul.QuadPart / 1000000LL)
 #define Platform_uluSec()	(LONGINT)(ul.QuadPart % 1000000LL)
@@ -187,7 +195,7 @@ export BOOLEAN Platform_getEnv (CHAR *var, ADDRESS var__len, CHAR *val, ADDRESS 
 
 INT32 Platform_RunCommand (Platform_Command command)
 {
-	((Platform_Command)__NIL_AT((ADDRESS)(command), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 53, 7, 1570))();
+	((Platform_Command)__NIL_AT((ADDRESS)(command), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 54, 7, 1605))();
 	return 0;
 }
 
@@ -375,7 +383,7 @@ INT16 Platform_OpenDirectory (CHAR *path, ADDRESS path__len, INT64 *handle)
 		return __SHORTF(PlatformNative_DirectoryError(), 32768);
 	}
 	n = 0;
-	while ((n < path__len && path[__X_AT(n, path__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 275, 41, 9210)] != 0x00)) {
+	while ((n < path__len && path[__X_AT(n, path__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 276, 41, 9245)] != 0x00)) {
 		n += 1;
 	}
 	if (n == path__len || n + 3 > 4096) {
@@ -383,29 +391,29 @@ INT16 Platform_OpenDirectory (CHAR *path, ADDRESS path__len, INT64 *handle)
 		return __SHORTF(PlatformNative_NameTooLong(), 32768);
 	}
 	__COPY(path, pattern, 4096);
-	if ((((n > 0 && pattern[__X_AT(n - 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 278, 25, 9381)] != '/')) && pattern[__X_AT(n - 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 278, 50, 9406)] != '\\')) {
-		pattern[__X_AT(n, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 278, 77, 9433)] = '/';
+	if ((((n > 0 && pattern[__X_AT(n - 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 279, 25, 9416)] != '/')) && pattern[__X_AT(n - 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 279, 50, 9441)] != '\\')) {
+		pattern[__X_AT(n, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 279, 77, 9468)] = '/';
 		n += 1;
 	}
-	pattern[__X_AT(n, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 279, 11, 9466)] = '*';
-	pattern[__X_AT(n + 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 279, 30, 9485)] = 0x00;
+	pattern[__X_AT(n, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 280, 11, 9501)] = '*';
+	pattern[__X_AT(n + 1, 4096, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 280, 30, 9520)] = 0x00;
 	dir = (Platform_Directory)(ADDRESS)Platform_OSAllocate(24);
 	if (dir == NIL) {
 		__DEL(path);
 		return __SHORTF(PlatformNative_NoMemory(), 32768);
 	}
-	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 282, 6, 9634))->entry = Platform_OSAllocate(PlatformNative_EntrySize());
-	if (((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 283, 9, 9692))->entry == 0) {
+	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 283, 6, 9669))->entry = Platform_OSAllocate(PlatformNative_EntrySize());
+	if (((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 284, 9, 9727))->entry == 0) {
 		Platform_OSFree((INT64)(ADDRESS)dir);
 		__DEL(path);
 		return __SHORTF(PlatformNative_NoMemory(), 32768);
 	}
-	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 284, 6, 9799))->search = PlatformNative_First(pattern, 4096, ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 284, 50, 9843))->entry);
-	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 285, 6, 9857))->first = ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 285, 19, 9870))->search != PlatformNative_Invalid();
-	if (!((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 286, 10, 9915))->first) {
+	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 285, 6, 9834))->search = PlatformNative_First(pattern, 4096, ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 285, 50, 9878))->entry);
+	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 286, 6, 9892))->first = ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 286, 19, 9905))->search != PlatformNative_Invalid();
+	if (!((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 287, 10, 9950))->first) {
 		error = PlatformNative_Error();
 		if (!PlatformNative_NoFiles(error)) {
-			Platform_OSFree(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 289, 17, 10023))->entry);
+			Platform_OSFree(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 290, 17, 10058))->entry);
 			Platform_OSFree((INT64)(ADDRESS)dir);
 			__DEL(path);
 			return __SHORT(error, 32768);
@@ -427,11 +435,11 @@ INT16 Platform_ReadDirectory (INT64 handle, CHAR *name, ADDRESS name__len, BOOLE
 	if (name__len > 0) {
 		name[0] = 0x00;
 	}
-	if (((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 301, 9, 10503))->search == PlatformNative_Invalid()) {
+	if (((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 302, 9, 10538))->search == PlatformNative_Invalid()) {
 		*done = 1;
 		return 0;
 	}
-	if ((!((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 302, 10, 10580))->first && !PlatformNative_Next(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 302, 43, 10613))->search, ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 302, 55, 10625))->entry))) {
+	if ((!((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 303, 10, 10615))->first && !PlatformNative_Next(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 303, 43, 10648))->search, ((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 303, 55, 10660))->entry))) {
 		*done = 1;
 		error = PlatformNative_Error();
 		if (PlatformNative_NoMoreFiles(error)) {
@@ -440,8 +448,8 @@ INT16 Platform_ReadDirectory (INT64 handle, CHAR *name, ADDRESS name__len, BOOLE
 			return __SHORT(error, 32768);
 		}
 	}
-	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 306, 6, 10785))->first = 0;
-	address = PlatformNative_EntryName(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 306, 62, 10841))->entry);
+	((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 307, 6, 10820))->first = 0;
+	address = PlatformNative_EntryName(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 307, 62, 10876))->entry);
 	i = 0;
 	for (;;) {
 		__GET(address + i, ch, CHAR);
@@ -449,12 +457,12 @@ INT16 Platform_ReadDirectory (INT64 handle, CHAR *name, ADDRESS name__len, BOOLE
 			return __SHORTF(PlatformNative_NameTooLong(), 32768);
 		}
 		if (i == (INT64)(name__len - 1)) {
-			name[__X_AT(i, name__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 311, 12, 11014)] = 0x00;
+			name[__X_AT(i, name__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 312, 12, 11049)] = 0x00;
 			if (ch != 0x00) {
 				return __SHORTF(PlatformNative_NameTooLong(), 32768);
 			}
 		} else {
-			name[__X_AT(i, name__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 313, 15, 11107)] = ch;
+			name[__X_AT(i, name__len, (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 314, 15, 11142)] = ch;
 		}
 		if (ch == 0x00) {
 			return 0;
@@ -474,10 +482,10 @@ INT16 Platform_CloseDirectory (INT64 *handle)
 	dir = (Platform_Directory)(ADDRESS)*handle;
 	*handle = 0;
 	error = 0;
-	if ((((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 325, 10, 11419))->search != PlatformNative_Invalid() && !PlatformNative_Close(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 325, 73, 11482))->search))) {
+	if ((((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 326, 10, 11454))->search != PlatformNative_Invalid() && !PlatformNative_Close(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 326, 73, 11517))->search))) {
 		error = PlatformNative_Error();
 	}
-	Platform_OSFree(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 326, 13, 11545))->entry);
+	Platform_OSFree(((Platform_Directory)__NIL_AT((ADDRESS)(dir), (CHAR*)"../../src/runtime/Platformwindows.Mod", 38, (CHAR*)"Platform", 9, 327, 13, 11580))->entry);
 	Platform_OSFree((INT64)(ADDRESS)dir);
 	return __SHORT(error, 32768);
 }
@@ -791,6 +799,41 @@ BOOLEAN Platform_IsConsole (INT64 h)
 {
 	INT32 mode;
 	return Platform_GetConsoleMode(h, &mode);
+}
+
+INT16 Platform_CaptureTerminalState (INT64 h, INT64 *state)
+{
+	*state = 0;
+	return Platform_terminalUnsupported();
+}
+
+INT16 Platform_RestoreTerminalState (INT64 h, INT64 state)
+{
+	return Platform_terminalUnsupported();
+}
+
+void Platform_ReleaseTerminalState (INT64 *state)
+{
+	*state = 0;
+}
+
+INT16 Platform_CopyTerminalState (INT64 source, INT64 *copy)
+{
+	*copy = 0;
+	return Platform_terminalUnsupported();
+}
+
+void Platform_MakeTerminalRaw (INT64 state)
+{
+}
+
+void Platform_SetTerminalTimeout (INT64 state, INT16 tenths)
+{
+}
+
+INT16 Platform_GetTerminalSize (INT64 h, INT16 *lines, INT16 *columns)
+{
+	return Platform_terminalUnsupported();
 }
 
 static void Platform_TestLittleEndian (void)

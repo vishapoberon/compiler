@@ -1,4 +1,4 @@
-/* voc 5.4.2 [2026/11/24] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -10,7 +10,7 @@
 #include "Strings.h"
 
 
-export CHAR VT100_CSI[5];
+export CHAR VT100_CSI[8];
 static CHAR VT100_tmpstr[32];
 
 
@@ -24,6 +24,7 @@ export void VT100_CUP (INT16 n, INT16 m);
 export void VT100_CUU (INT16 n);
 export void VT100_DECTCEMh (void);
 export void VT100_DECTCEMl (void);
+export void VT100_DL (INT16 n);
 export void VT100_DSR (INT16 n);
 export void VT100_ED (INT16 n);
 export void VT100_EL (INT16 n);
@@ -32,6 +33,7 @@ static void VT100_EscSeq0 (CHAR *letter, ADDRESS letter__len);
 static void VT100_EscSeq2 (INT16 n, INT16 m, CHAR *letter, ADDRESS letter__len);
 static void VT100_EscSeqSwapped (INT16 n, CHAR *letter, ADDRESS letter__len);
 export void VT100_HVP (INT16 n, INT16 m);
+export void VT100_IL (INT16 n);
 export void VT100_IntToStr (INT32 int_, CHAR *str, ADDRESS str__len);
 export void VT100_RCP (void);
 export void VT100_Reset (void);
@@ -60,8 +62,9 @@ void VT100_IntToStr (INT32 int_, CHAR *str, ADDRESS str__len)
 {
 	CHAR b[21];
 	INT16 s, e;
-	INT8 maxLength;
-	maxLength = 11;
+	if (str__len == 0) {
+		return;
+	}
 	if (int_ == (-2147483647-1)) {
 		__MOVE("-2147483648", b, 12);
 		e = 11;
@@ -75,11 +78,11 @@ void VT100_IntToStr (INT32 int_, CHAR *str, ADDRESS str__len)
 		}
 		e = s;
 		do {
-			b[__X_AT(e, 21, (CHAR*)"../../src/runtime/VT100.Mod", 28, (CHAR*)"VT100", 6, 114, 12, 3281)] = __CHR((int)__MOD(int_, 10) + 48);
+			b[__X_AT(e, 21, (CHAR*)"../../src/runtime/VT100.Mod", 28, (CHAR*)"VT100", 6, 112, 12, 3128)] = __CHR((int)__MOD(int_, 10) + 48);
 			int_ = __DIV(int_, 10);
 			e += 1;
 		} while (!(int_ == 0));
-		b[__X_AT(e, 21, (CHAR*)"../../src/runtime/VT100.Mod", 28, (CHAR*)"VT100", 6, 118, 10, 3388)] = 0x00;
+		b[__X_AT(e, 21, (CHAR*)"../../src/runtime/VT100.Mod", 28, (CHAR*)"VT100", 6, 116, 10, 3235)] = 0x00;
 		VT100_Reverse0((void*)b, 21, s, e - 1);
 	}
 	__COPY(b, str, str__len);
@@ -87,62 +90,62 @@ void VT100_IntToStr (INT32 int_, CHAR *str, ADDRESS str__len)
 
 static void VT100_EscSeq0 (CHAR *letter, ADDRESS letter__len)
 {
-	CHAR cmd[9];
+	CHAR cmd[32];
 	__DUP(letter, letter__len, CHAR);
-	__COPY(VT100_CSI, cmd, 9);
-	Strings_Append(letter, letter__len, (void*)cmd, 9);
-	Out_String(cmd, 9);
+	__COPY(VT100_CSI, cmd, 32);
+	Strings_Append(letter, letter__len, (void*)cmd, 32);
+	Out_String(cmd, 32);
 	__DEL(letter);
 }
 
 static void VT100_EscSeq (INT16 n, CHAR *letter, ADDRESS letter__len)
 {
-	CHAR nstr[2];
-	CHAR cmd[7];
+	CHAR nstr[16];
+	CHAR cmd[40];
 	__DUP(letter, letter__len, CHAR);
-	VT100_IntToStr(n, (void*)nstr, 2);
-	__COPY(VT100_CSI, cmd, 7);
-	Strings_Append(nstr, 2, (void*)cmd, 7);
-	Strings_Append(letter, letter__len, (void*)cmd, 7);
-	Out_String(cmd, 7);
+	VT100_IntToStr(n, (void*)nstr, 16);
+	__COPY(VT100_CSI, cmd, 40);
+	Strings_Append(nstr, 16, (void*)cmd, 40);
+	Strings_Append(letter, letter__len, (void*)cmd, 40);
+	Out_String(cmd, 40);
 	__DEL(letter);
 }
 
 static void VT100_EscSeqSwapped (INT16 n, CHAR *letter, ADDRESS letter__len)
 {
-	CHAR nstr[2];
-	CHAR cmd[7];
+	CHAR nstr[16];
+	CHAR cmd[40];
 	__DUP(letter, letter__len, CHAR);
-	VT100_IntToStr(n, (void*)nstr, 2);
-	__COPY(VT100_CSI, cmd, 7);
-	Strings_Append(letter, letter__len, (void*)cmd, 7);
-	Strings_Append(nstr, 2, (void*)cmd, 7);
-	Out_String(cmd, 7);
+	VT100_IntToStr(n, (void*)nstr, 16);
+	__COPY(VT100_CSI, cmd, 40);
+	Strings_Append(letter, letter__len, (void*)cmd, 40);
+	Strings_Append(nstr, 16, (void*)cmd, 40);
+	Out_String(cmd, 40);
 	__DEL(letter);
 }
 
 static void VT100_EscSeq2 (INT16 n, INT16 m, CHAR *letter, ADDRESS letter__len)
 {
-	CHAR nstr[5], mstr[5];
-	CHAR cmd[12];
+	CHAR nstr[16], mstr[16];
+	CHAR cmd[48];
 	__DUP(letter, letter__len, CHAR);
-	VT100_IntToStr(n, (void*)nstr, 5);
-	VT100_IntToStr(m, (void*)mstr, 5);
-	__COPY(VT100_CSI, cmd, 12);
-	Strings_Append(nstr, 5, (void*)cmd, 12);
-	Strings_Append((CHAR*)";", 2, (void*)cmd, 12);
-	Strings_Append(mstr, 5, (void*)cmd, 12);
-	Strings_Append(letter, letter__len, (void*)cmd, 12);
-	Out_String(cmd, 12);
+	VT100_IntToStr(n, (void*)nstr, 16);
+	VT100_IntToStr(m, (void*)mstr, 16);
+	__COPY(VT100_CSI, cmd, 48);
+	Strings_Append(nstr, 16, (void*)cmd, 48);
+	Strings_Append((CHAR*)";", 2, (void*)cmd, 48);
+	Strings_Append(mstr, 16, (void*)cmd, 48);
+	Strings_Append(letter, letter__len, (void*)cmd, 48);
+	Out_String(cmd, 48);
 	__DEL(letter);
 }
 
 void VT100_Reset (void)
 {
-	CHAR cmd[6];
-	__COPY("\033", cmd, 6);
-	Strings_Append((CHAR*)"c", 2, (void*)cmd, 6);
-	Out_String(cmd, 6);
+	CHAR cmd[8];
+	__COPY("\033", cmd, 8);
+	Strings_Append((CHAR*)"c", 2, (void*)cmd, 8);
+	Out_String(cmd, 8);
 	Out_Ln();
 }
 
@@ -221,6 +224,16 @@ void VT100_SGR2 (INT16 n, INT16 m)
 	VT100_EscSeq2(n, m, (CHAR*)"m", 2);
 }
 
+void VT100_IL (INT16 n)
+{
+	VT100_EscSeq(n, (CHAR*)"L", 2);
+}
+
+void VT100_DL (INT16 n)
+{
+	VT100_EscSeq(n, (CHAR*)"M", 2);
+}
+
 void VT100_DSR (INT16 n)
 {
 	VT100_EscSeq(6, (CHAR*)"n", 2);
@@ -248,11 +261,11 @@ void VT100_DECTCEMh (void)
 
 void VT100_SetAttr (CHAR *attr, ADDRESS attr__len)
 {
-	CHAR tmpstr[16];
+	CHAR tmpstr[32];
 	__DUP(attr, attr__len, CHAR);
-	__COPY(VT100_CSI, tmpstr, 16);
-	Strings_Append(attr, attr__len, (void*)tmpstr, 16);
-	Out_String(tmpstr, 16);
+	__COPY(VT100_CSI, tmpstr, 32);
+	Strings_Append(attr, attr__len, (void*)tmpstr, 32);
+	Out_String(tmpstr, 32);
 	__DEL(attr);
 }
 
@@ -269,7 +282,7 @@ export void *VT100__init(void)
 	__REGCMD("Reset", VT100_Reset);
 	__REGCMD("SCP", VT100_SCP);
 /* BEGIN */
-	__COPY("\033", VT100_CSI, 5);
-	Strings_Append((CHAR*)"[", 2, (void*)VT100_CSI, 5);
+	__COPY("\033", VT100_CSI, 8);
+	Strings_Append((CHAR*)"[", 2, (void*)VT100_CSI, 8);
 	__ENDMOD;
 }

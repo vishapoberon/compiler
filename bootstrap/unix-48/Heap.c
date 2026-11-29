@@ -1,4 +1,4 @@
-/* voc 5.4.2 [2026/11/24] for gcc LP64 on gentoo nrtsSF */
+/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo nrtsSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -726,27 +726,41 @@ BOOLEAN Heap_InstallTermHandler (Heap_Command handler)
 {
 	Heap_Module owner;
 	Heap_Termination t;
+	Heap_Cmd c;
 	if (handler == NIL) {
 		return 0;
 	}
 	owner = Heap_ProcedureModule(Heap_CommandAddress(handler));
 	if (owner == NIL) {
-		return 0;
+		owner = (Heap_Module)(ADDRESS)Heap_modules;
+		for (;;) {
+			if (owner == NIL) {
+				return 0;
+			}
+			c = ((Heap_Module)__NIL_AT((ADDRESS)(owner), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 494, 19, 16377))->cmds;
+			while ((c != NIL && ((Heap_Cmd)__NIL_AT((ADDRESS)(c), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 495, 29, 16412))->cmd != handler)) {
+				c = ((Heap_Cmd)__NIL_AT((ADDRESS)(c), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 495, 54, 16437))->next;
+			}
+			if (c != NIL) {
+				break;
+			}
+			owner = ((Heap_Module)__NIL_AT((ADDRESS)(owner), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 497, 23, 16504))->next;
+		}
 	}
 	if (Heap_ModuleState(owner) > 2) {
 		return 0;
 	}
 	t = Heap_terminations;
-	while ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 492, 25, 16287))->owner != owner)) {
-		t = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 492, 50, 16312))->next;
+	while ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 502, 25, 16629))->owner != owner)) {
+		t = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 502, 50, 16654))->next;
 	}
 	if (t == NIL) {
 		__NEW(t, Heap_TerminationDesc);
-		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 494, 16, 16358))->owner = owner;
-		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 494, 34, 16376))->next = Heap_terminations;
+		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 504, 16, 16700))->owner = owner;
+		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 504, 34, 16718))->next = Heap_terminations;
 		Heap_terminations = t;
 	}
-	((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 496, 6, 16431))->handler = handler;
+	((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 506, 6, 16773))->handler = handler;
 	return 1;
 }
 
@@ -755,13 +769,13 @@ static void Heap_Terminate (Heap_Module owner)
 	Heap_Termination t;
 	Heap_Command handler;
 	t = Heap_terminations;
-	while ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 504, 25, 16630))->owner != owner)) {
-		t = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 504, 50, 16655))->next;
+	while ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 514, 25, 16972))->owner != owner)) {
+		t = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 514, 50, 16997))->next;
 	}
-	if ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 505, 22, 16687))->handler != NIL)) {
-		handler = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 506, 19, 16726))->handler;
-		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 506, 30, 16737))->handler = NIL;
-		((Heap_Command)__NIL_AT((ADDRESS)(handler), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 507, 7, 16818))();
+	if ((t != NIL && ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 515, 22, 17029))->handler != NIL)) {
+		handler = ((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 516, 19, 17068))->handler;
+		((Heap_Termination)__NIL_AT((ADDRESS)(t), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 516, 30, 17079))->handler = NIL;
+		((Heap_Command)__NIL_AT((ADDRESS)(handler), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 517, 7, 17160))();
 	}
 }
 
@@ -1137,14 +1151,14 @@ static void Heap_CheckFin (void)
 	INT32 tag;
 	n = Heap_fin;
 	while (n != NIL) {
-		__GET(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 812, 14, 27780))->obj - 4, tag, INT32);
+		__GET(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 822, 14, 28122))->obj - 4, tag, INT32);
 		if (!__ODD(tag)) {
-			((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 813, 26, 27823))->marked = 0;
-			Heap_Mark(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 813, 50, 27847))->obj);
+			((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 823, 26, 28165))->marked = 0;
+			Heap_Mark(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 823, 50, 28189))->obj);
 		} else {
-			((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 814, 13, 27865))->marked = 1;
+			((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 824, 13, 28207))->marked = 1;
 		}
-		n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 816, 13, 27904))->next;
+		n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 826, 13, 28246))->next;
 	}
 }
 
@@ -1154,21 +1168,21 @@ static void Heap_Finalize (void)
 	n = Heap_fin;
 	prev = NIL;
 	while (n != NIL) {
-		if (!((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 824, 12, 28046))->marked) {
+		if (!((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 834, 12, 28388))->marked) {
 			if (n == Heap_fin) {
-				Heap_fin = ((Heap_FinNode)__NIL_AT((ADDRESS)(Heap_fin), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 825, 35, 28093))->next;
+				Heap_fin = ((Heap_FinNode)__NIL_AT((ADDRESS)(Heap_fin), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 835, 35, 28435))->next;
 			} else {
-				((Heap_FinNode)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 825, 50, 28108))->next = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 825, 60, 28118))->next;
+				((Heap_FinNode)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 835, 50, 28450))->next = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 835, 60, 28460))->next;
 			}
-			((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 826, 10, 28138))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 826, 10, 28138))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 826, 34, 28162))->obj);
+			((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 836, 10, 28480))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 836, 10, 28480))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 836, 34, 28504))->obj);
 			if (prev == NIL) {
 				n = Heap_fin;
 			} else {
-				n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 828, 48, 28288))->next;
+				n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 838, 48, 28630))->next;
 			}
 		} else {
 			prev = n;
-			n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 830, 26, 28334))->next;
+			n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 840, 26, 28676))->next;
 		}
 	}
 }
@@ -1180,13 +1194,13 @@ void Heap_FINALL (void)
 	Heap_Lock();
 	while (Heap_fin != NIL) {
 		n = Heap_fin;
-		Heap_fin = ((Heap_FinNode)__NIL_AT((ADDRESS)(Heap_fin), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 840, 27, 28494))->next;
-		((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 841, 8, 28508))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 841, 8, 28508))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 841, 32, 28532))->obj);
+		Heap_fin = ((Heap_FinNode)__NIL_AT((ADDRESS)(Heap_fin), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 850, 27, 28836))->next;
+		((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 851, 8, 28850))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 851, 8, 28850))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 851, 32, 28874))->obj);
 	}
 	m = (Heap_Module)(ADDRESS)Heap_modules;
 	while (m != NIL) {
 		Heap_Terminate(m);
-		m = ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 845, 42, 28701))->next;
+		m = ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 855, 42, 29043))->next;
 	}
 	Heap_Unlock();
 }
@@ -1201,14 +1215,14 @@ void Heap_FINALMOD (Heap_Module owner)
 	n = Heap_fin;
 	previous = NIL;
 	while (n != NIL) {
-		next = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 857, 16, 29015))->next;
-		if (Heap_ProcedureModule(Heap_FinalizerAddress(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 858, 44, 29065))->finalize)) == owner) {
+		next = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 867, 16, 29357))->next;
+		if (Heap_ProcedureModule(Heap_FinalizerAddress(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 868, 44, 29407))->finalize)) == owner) {
 			if (previous == NIL) {
 				Heap_fin = next;
 			} else {
-				((Heap_FinNode)__NIL_AT((ADDRESS)(previous), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 859, 57, 29146))->next = next;
+				((Heap_FinNode)__NIL_AT((ADDRESS)(previous), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 869, 57, 29488))->next = next;
 			}
-			((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 860, 10, 29174))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 860, 10, 29174))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 860, 34, 29198))->obj);
+			((Heap_Finalizer)__NIL_AT((ADDRESS)(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 870, 10, 29516))->finalize), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 870, 10, 29516))((SYSTEM_PTR)(ADDRESS)((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 870, 34, 29540))->obj);
 			n = Heap_fin;
 			previous = NIL;
 		} else {
@@ -1267,10 +1281,10 @@ static void Heap_MarkRoots (Heap_Module excluded, BOOLEAN markStack)
 	INT32 cand[10000];
 	m = (Heap_Module)(ADDRESS)Heap_modules;
 	while (m != NIL) {
-		if ((m != excluded && ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 915, 29, 31090))->enumPtrs != NIL)) {
-			((Heap_EnumProc)__NIL_AT((ADDRESS)(((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 915, 52, 31113))->enumPtrs), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 915, 52, 31113))(Heap_MarkP);
+		if ((m != excluded && ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 925, 29, 31432))->enumPtrs != NIL)) {
+			((Heap_EnumProc)__NIL_AT((ADDRESS)(((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 925, 52, 31455))->enumPtrs), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 925, 52, 31455))(Heap_MarkP);
 		}
-		m = ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 916, 13, 31147))->next;
+		m = ((Heap_Module)__NIL_AT((ADDRESS)(m), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 926, 13, 31489))->next;
 	}
 	if (markStack) {
 		Heap_SaveRegisters();
@@ -1337,7 +1351,7 @@ static void Heap_MarkRoots (Heap_Module excluded, BOOLEAN markStack)
 static BOOLEAN Heap_OwnedType (Heap_Module owner, INT32 tag)
 {
 	INT32 t;
-	t = ((Heap_Module)__NIL_AT((ADDRESS)(owner), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 948, 15, 32706))->types;
+	t = ((Heap_Module)__NIL_AT((ADDRESS)(owner), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 958, 15, 33048))->types;
 	while (t != 0) {
 		if (Heap_TypeTag(t) == tag) {
 			return 1;
@@ -1385,10 +1399,10 @@ BOOLEAN Heap_LiveTypes (Heap_Module owner)
 	Heap_MarkRoots(owner, 1);
 	n = Heap_fin;
 	while (n != NIL) {
-		if (Heap_ProcedureModule(Heap_FinalizerAddress(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 987, 44, 33946))->finalize)) != owner) {
-			Heap_Mark(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 987, 75, 33977))->obj);
+		if (Heap_ProcedureModule(Heap_FinalizerAddress(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 997, 44, 34288))->finalize)) != owner) {
+			Heap_Mark(((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 997, 75, 34319))->obj);
 		}
-		n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 988, 13, 34000))->next;
+		n = ((Heap_FinNode)__NIL_AT((ADDRESS)(n), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 998, 13, 34342))->next;
 	}
 	found = Heap_TypeReferences(owner, 1);
 	Heap_Unlock();
@@ -1424,10 +1438,10 @@ void Heap_RegisterFinalizer (SYSTEM_PTR obj, Heap_Finalizer finalize)
 {
 	Heap_FinNode f;
 	__NEW(f, Heap_FinDesc);
-	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1018, 6, 34671))->obj = (INT32)(ADDRESS)obj;
-	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1018, 38, 34703))->finalize = finalize;
-	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1018, 62, 34727))->marked = 1;
-	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1019, 6, 34749))->next = Heap_fin;
+	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1028, 6, 35013))->obj = (INT32)(ADDRESS)obj;
+	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1028, 38, 35045))->finalize = finalize;
+	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1028, 62, 35069))->marked = 1;
+	((Heap_FinNode)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/runtime/Heap.Mod", 27, (CHAR*)"Heap", 5, 1029, 6, 35091))->next = Heap_fin;
 	Heap_fin = f;
 }
 

@@ -1,4 +1,4 @@
-/* voc 5.4.2 [2026/11/24] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
 
 #ifndef VT100__h
 #define VT100__h
@@ -6,7 +6,7 @@
 #include "SYSTEM.h"
 
 
-import CHAR VT100_CSI[5];
+import CHAR VT100_CSI[8];
 
 
 import void VT100_CHA (INT16 n);
@@ -19,10 +19,12 @@ import void VT100_CUP (INT16 n, INT16 m);
 import void VT100_CUU (INT16 n);
 import void VT100_DECTCEMh (void);
 import void VT100_DECTCEMl (void);
+import void VT100_DL (INT16 n);
 import void VT100_DSR (INT16 n);
 import void VT100_ED (INT16 n);
 import void VT100_EL (INT16 n);
 import void VT100_HVP (INT16 n, INT16 m);
+import void VT100_IL (INT16 n);
 import void VT100_IntToStr (INT32 int_, CHAR *str, ADDRESS str__len);
 import void VT100_RCP (void);
 import void VT100_Reset (void);
