@@ -33,7 +33,8 @@ def include_flag(cc):
 
 
 def compiler_flags(cc):
-    return [include_flag(cc) + str(image / args.model / "include")]
+    return [include_flag(cc) + str(image / args.model / "include"),
+            *([] if Path(cc).name == "tcc" else ["-fno-delete-null-pointer-checks"])]
 
 
 def run(command):
