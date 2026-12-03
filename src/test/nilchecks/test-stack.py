@@ -43,6 +43,9 @@ def main():
                               text=True, capture_output=True, timeout=20,
                               preexec_fn=constrain)
 
+    def include_flag(cc):
+        return "-I" if Path(cc).name == "tcc" else "-iquote"
+
     result = run([args.voc.resolve(), "-O" + args.model, "-sSFm", source / "TestStackFaults.Mod"])
     assert result.returncode == 0, result.stdout + result.stderr
     diagnostic = "Fatal error: invalid memory access (SIGSEGV).\n"
@@ -50,10 +53,11 @@ def main():
     warning = ("Warning: alternate signal stack unavailable; "
                "stack exhaustion may prevent fault reporting.\n")
     archive = image / "lib" / ("libvoc-O" + args.model + ".a")
-    include = image / args.model / "include"
+    include_dir = image / args.model / "include"
 
     for cc in compilers:
-        common = [cc, "-O0", "-fno-strict-aliasing", "-DVOC_MAIN_PROGRAM=1", "-I" + str(include)]
+        include = include_flag(cc)
+        common = [cc, "-O0", "-fno-strict-aliasing", "-DVOC_MAIN_PROGRAM=1", include + str(include_dir)]
         libraries = [archive, *(["-ldl"] if sys.platform.startswith("linux") else []), "-lm"]
         probe = work / ("StackBoundsProbe-" + cc)
         result = run([*common, source / "StackBoundsProbe.c", *libraries, "-o", probe])
@@ -95,7 +99,7 @@ def main():
         result = run([args.voc.resolve(), "-O" + args.model, "-sSF", runtime / "PlatformNativeunix.Mod"])
         assert result.returncode == 0, result.stdout + result.stderr
         unavailable = work / ("PlatformNative-failed-" + cc + ".o")
-        result = run([*common, "-Dgetrlimit=TestGetrlimit", "-I" + str(runtime),
+        result = run([*common, "-Dgetrlimit=TestGetrlimit", include + str(runtime),
                       "-c", work / "PlatformNative.c", "-o", unavailable])
         assert result.returncode == 0, result.stdout + result.stderr
         for unlimited in (0, 1):

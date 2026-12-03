@@ -110,11 +110,12 @@ compiler = shlex.split(args.cc) if args.cc else [next(
     (cc for cc in (("gcc", "clang", "cc") if args.cpu else ("gcc", "clang", "cc", "tcc"))
      if shutil.which(cc)), "")]
 assert compiler[0], "no C compiler found"
+include = ("-I" if Path(compiler[0]).name == "tcc" else "-iquote") + str(image / args.model / "include")
 for mode in (("jP",) if args.cpu else ("j",)):
     run([voc, "-O" + args.model, "-sSFm" + mode, source / "TestAllStrict.Mod"])
     executable = work / ("TestAllStrict-" + mode)
     run([*compiler, "-O2", "-fno-strict-aliasing", *(["-fopenmp"] if mode == "jP" else []),
-         "-DVOC_MAIN_PROGRAM=1", "-I" + str(image / args.model / "include"),
+         "-DVOC_MAIN_PROGRAM=1", include,
          work / "TestAllStrict.c", image / "lib" / ("libvoc-O" + args.model + ".a"),
          *(["-ldl"] if sys.platform.startswith("linux") else []), "-lm", "-o", executable])
     for threads in ((1, 2, 4) if mode == "jP" else (1,)):

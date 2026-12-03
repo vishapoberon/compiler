@@ -31,6 +31,7 @@ work.mkdir(parents=True, exist_ok=True)
 sources = Path(__file__).resolve().parent
 cc = shlex.split(args.cc)
 assert cc and shutil.which(cc[0]), args.cc
+include = ('-I' if Path(cc[0]).name == 'tcc' else '-iquote') + str(image / args.model / 'include')
 compile_flags = os.environ.get('VOC_OPENMP_CFLAGS', '')
 link_flags = os.environ.get('VOC_OPENMP_LDFLAGS', '')
 if not args.device:
@@ -133,7 +134,7 @@ if args.ptx_arch:
     ptx = work / ('TestGPU-' + args.ptx_arch + '.ptx')
     run([*cc, *shlex.split(args.cflags), '-fopenmp', '-fopenmp-targets=nvptx64-nvidia-cuda',
          '--offload-arch=' + args.ptx_arch, '--offload-device-only', '-nogpulib', '-nocudainc', '-S',
-         '-I' + str(image / args.model / 'include'), work / 'TestGPU.c', '-o', ptx])
+         include, work / 'TestGPU.c', '-o', ptx])
     device_code = ptx.read_text()
     assert '.target ' + args.ptx_arch in device_code and '__omp_offloading_' in device_code
     assert not any(name in device_code for name in ('Modules_', 'SYSTEM_', '__curr'))
@@ -193,7 +194,7 @@ assert f'(module GPUOpenBound, pos {position})' in output, output
 print('invalid fixed/open-array bounds trap on the calling thread', flush=True)
 
 run([voc, '-O' + args.model, '-sSjmG', sources / 'TestGPU.Mod'])
-output = run([*cc, '-I' + str(image / args.model / 'include'), '-c', work / 'TestGPU.c'], success=False)
+output = run([*cc, include, '-c', work / 'TestGPU.c'], success=False)
 assert 'OpenMP GPU output requires' in output, output
 if shutil.which('tcc'):
     output = run([voc, '-O' + args.model, '-sjmG', sources / 'TestGPU.Mod'], success=False,

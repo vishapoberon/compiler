@@ -66,6 +66,13 @@ compilers = [args.cc] if args.cc else [cc for cc in ('gcc', 'clang', 'tcc') if s
 if args.mode != 'sequential':
     compilers = [cc for cc in compilers if 'tcc' not in cc]
 assert compilers
+
+
+def include(cc):
+    name = Path(shlex.split(cc)[0]).name
+    return ('-I' if name == 'tcc' else '-iquote') + str(image / args.model / 'include')
+
+
 for cc in compilers:
     if args.device:
         run([*shlex.split(cc), *shlex.split(args.cflags), *shlex.split(flags), sources / 'DeviceProbe.c',
@@ -73,7 +80,7 @@ for cc in compilers:
         run([work / 'DeviceProbe'])
     executable = work / ('TestReductions-' + Path(shlex.split(cc)[0]).name)
     run([*shlex.split(cc), *shlex.split(args.cflags), *shlex.split(flags), '-DVOC_MAIN_PROGRAM=1',
-         '-I' + str(image / args.model / 'include'), work / 'TestReductions.c',
+         include(cc), work / 'TestReductions.c',
          image / 'lib' / ('libvoc-O' + args.model + '.a'),
          *(['-ldl'] if sys.platform.startswith('linux') else []), '-lm', *shlex.split(link_flags), '-o', executable])
     for threads in ((1, 2, 4) if args.mode == 'cpu' else (1,)):
@@ -90,7 +97,7 @@ for cc in compilers:
         translate(dot)
         output = work / ('ReductionDot-' + Path(shlex.split(cc)[0]).name)
         run([*shlex.split(cc), *shlex.split(args.cflags), *shlex.split(flags), '-DVOC_MAIN_PROGRAM=1',
-             '-I' + str(image / args.model / 'include'), work / 'ReductionDot.c',
+             include(cc), work / 'ReductionDot.c',
              image / 'lib' / ('libvoc-O' + args.model + '.a'),
              *(['-ldl'] if sys.platform.startswith('linux') else []), '-lm', *shlex.split(link_flags), '-o', output])
         run([output], extra={'OMP_NUM_THREADS': '4', 'OMP_THREAD_LIMIT': '4', 'OMP_DYNAMIC': 'FALSE'})
@@ -101,7 +108,7 @@ for cc in compilers:
         translate(bad)
         output = work / 'ReductionBounds'
         run([*shlex.split(cc), *shlex.split(args.cflags), *shlex.split(flags), '-DVOC_MAIN_PROGRAM=1',
-             '-I' + str(image / args.model / 'include'), work / 'ReductionBounds.c',
+             include(cc), work / 'ReductionBounds.c',
              image / 'lib' / ('libvoc-O' + args.model + '.a'),
              *(['-ldl'] if sys.platform.startswith('linux') else []), '-lm', *shlex.split(link_flags), '-o', output])
         assert 'Halt(-2)' in run([output], success=False, extra={
@@ -114,7 +121,7 @@ for cc in compilers:
         translate(ordered)
         output = work / 'ReductionRounding'
         run([*shlex.split(cc), *shlex.split(args.cflags), '-DVOC_MAIN_PROGRAM=1',
-             '-I' + str(image / args.model / 'include'), work / 'ReductionRounding.c',
+             include(cc), work / 'ReductionRounding.c',
              image / 'lib' / ('libvoc-O' + args.model + '.a'),
              *(['-ldl'] if sys.platform.startswith('linux') else []), '-lm', '-o', output])
         run([output])

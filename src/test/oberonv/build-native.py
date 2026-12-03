@@ -34,10 +34,10 @@ def run(command):
 
 bootstrap = build / 'bootstrap-voc'
 run(['gcc', '-O0', '-g', '-fno-strict-aliasing', '-DVOC_MAIN_PROGRAM=1',
-     '-I' + str(root / 'bootstrap/unix-88'), '-I' + str(root / 'bootstrap'),
+     '-iquote' + str(root / 'bootstrap/unix-88'), '-iquote' + str(root / 'bootstrap'),
      root / 'bootstrap/SYSTEM.c', *[root / 'bootstrap/unix-88' / (name + '.c') for name in names],
      '-ldl', '-lm', '-o', bootstrap])
-run(['gcc', '-I' + str(root / 'src/runtime'), root / 'src/tools/make/configure.c', '-o', 'configure'])
+run(['gcc', '-iquote' + str(root / 'src/runtime'), root / 'src/tools/make/configure.c', '-o', 'configure'])
 run([build / 'configure'])
 for name in names:
     if name == 'Configuration':
@@ -51,15 +51,15 @@ for name in names:
     flags = '-SsrF' + ('apx' if name == 'Heap' else '') + ('m' if name == 'Compiler' else '')
     run([bootstrap, flags, '-O2', '-A88', source])
 run(['gcc', '-O0', '-g', '-fno-strict-aliasing', '-DVOC_MAIN_PROGRAM=1',
-     '-I' + str(build), '-I' + str(root / 'src/runtime'), root / 'src/runtime/SYSTEM.c',
+     '-iquote' + str(build), '-iquote' + str(root / 'src/runtime'), root / 'src/runtime/SYSTEM.c',
      *[build / (name + '.c') for name in names], '-ldl', '-lm', '-o', image / 'bin/voc'])
 for name in runtime:
     shutil.copy2(build / (name + '.h'), image / '2/include')
     shutil.copy2(build / (name + '.sym'), image / '2/sym')
 shutil.copy2(root / 'src/runtime/SYSTEM.h', image / '2/include')
 shutil.copy2(root / 'src/runtime/Errors.Txt', image / '2/sym')
-run(['gcc', '-O0', '-g', '-fPIC', '-fno-strict-aliasing', '-I' + str(build),
-     '-I' + str(root / 'src/runtime'), '-c', root / 'src/runtime/SYSTEM.c',
+run(['gcc', '-O0', '-g', '-fPIC', '-fno-strict-aliasing', '-iquote' + str(build),
+     '-iquote' + str(root / 'src/runtime'), '-c', root / 'src/runtime/SYSTEM.c',
      *[build / (name + '.c') for name in runtime]])
 objects = [build / (name + '.o') for name in ['SYSTEM', *runtime]]
 run(['ar', 'rcs', image / 'lib/libvoc-O2.a', *objects])

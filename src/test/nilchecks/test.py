@@ -28,6 +28,14 @@ assert compilers, "no C compiler found"
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+def include_flag(cc):
+    return "-I" if Path(cc).name == "tcc" else "-iquote"
+
+
+def compiler_flags(cc):
+    return [include_flag(cc) + str(image / args.model / "include")]
+
+
 def run(command):
     return subprocess.run(list(map(str, command)), cwd=work, env=env,
                           text=True, capture_output=True, timeout=30)
@@ -42,7 +50,7 @@ def translate(path, options=""):
 def compile(csource, cc, optimization="-O2", extra_sources=()):
     executable = work / (csource.stem + "-" + cc + optimization)
     result = run([cc, optimization, "-fno-strict-aliasing", "-DVOC_MAIN_PROGRAM=1",
-                  "-I" + str(image / args.model / "include"), csource, *extra_sources,
+                  *compiler_flags(cc), csource, *extra_sources,
                   image / "lib" / ("libvoc-O" + args.model + ".a"),
                   *(["-ldl"] if sys.platform.startswith("linux") else []), "-lm", "-o", executable])
     assert result.returncode == 0, result.stdout + result.stderr

@@ -166,7 +166,13 @@ BEGIN
   compiler := "";
   IF (OPM.parallelcpu IN OPM.Options) OR (OPM.parallelgpu IN OPM.Options) THEN Platform.GetEnv("CC", compiler) END;
   IF compiler = "" THEN COPY(Configuration.compile, s) ELSE COPY(compiler, s) END;
-  Strings.Append(' -I "', s);
+  (* -iquote resolves generated quoted includes without shadowing system headers.
+     TCC and MSVC have no quote-only include option. *)
+  IF IsTCC() OR (Configuration.compiler = "msc") OR (Configuration.compiler = "MSC") THEN
+    Strings.Append(' -I "', s)
+  ELSE
+    Strings.Append(' -iquote "', s)
+  END;
   Strings.Append(OPM.ResourceDir, s);
   Strings.Append('/include" ', s);
   Strings.Append(additionalopts, s);

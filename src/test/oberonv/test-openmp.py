@@ -39,6 +39,12 @@ def run(command, extra_env=None, success=True):
 
 compilers = [cc for cc in ("gcc", "clang") if shutil.which(cc)]
 assert compilers, "no OpenMP C compiler found"
+
+
+def include(cc):
+    return ("-I" if Path(cc).name == "tcc" else "-iquote") + str(image / args.model / "include")
+
+
 output = run([voc, "-O" + args.model, "-sVjm", sources / "TestAll.Mod"], {
     "VOC_OPENMP_CFLAGS": "-invalid-openmp-compile-option",
     "VOC_OPENMP_LDFLAGS": "-invalid-openmp-link-option"})
@@ -147,7 +153,7 @@ if args.benchmark:
              sources / "ParallelArrays.Mod"])
         executable = work / ("ParallelArrays-" + mode)
         run([cc, "-O3", "-fno-strict-aliasing", *(["-fopenmp"] if mode == "cpu" else []),
-             "-I" + str(image / args.model / "include"), work / "ParallelArrays.c",
+             include(cc), work / "ParallelArrays.c",
              image / "lib" / ("libvoc-O" + args.model + ".a"),
              *(["-ldl"] if sys.platform.startswith("linux") else []), "-lm", "-o", executable])
         for threads in ((1, 2, 4) if mode == "cpu" else (1,)):
