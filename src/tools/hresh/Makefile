@@ -1,4 +1,7 @@
 # Optional ELF modular runtime and shell. Bootstrap against the checkout image.
+ifeq ($(shell uname -s),Darwin)
+$(error The modular runtime and shell require an ELF target and are not supported on macOS)
+endif
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../..)
 VOC ?= $(VOCROOT)/bin/voc
 CC ?= cc
