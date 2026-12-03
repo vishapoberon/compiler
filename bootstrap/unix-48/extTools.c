@@ -1,4 +1,4 @@
-/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/12/02] for gcc LP64 on gentoo xnrtspaSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -322,7 +322,11 @@ static void extTools_InitialiseCompilerCommand (CHAR *s, ADDRESS s__len, CHAR *a
 	} else {
 		__COPY(compiler, s, s__len);
 	}
-	Strings_Append((CHAR*)" -I \"", 6, (void*)s, s__len);
+	if (extTools_IsTCC()) {
+		Strings_Append((CHAR*)" -I \"", 6, (void*)s, s__len);
+	} else {
+		Strings_Append((CHAR*)" -iquote \"", 11, (void*)s, s__len);
+	}
 	Strings_Append(OPM_ResourceDir, 1024, (void*)s, s__len);
 	Strings_Append((CHAR*)"/include\" ", 11, (void*)s, s__len);
 	Strings_Append(additionalopts, additionalopts__len, (void*)s, s__len);
@@ -395,8 +399,8 @@ static void extTools_Dependencies (CHAR *cmd)
 	extTools_Path full;
 	i = 0;
 	while (i < OPM_SharedImportCount) {
-		if (!extTools_IsCore(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 220, 34, 8103)], 64)) {
-			extTools_FindLibrary(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 221, 37, 8148)], 64, (CHAR*)".so", 4, full);
+		if (!extTools_IsCore(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 226, 34, 8382)], 64)) {
+			extTools_FindLibrary(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 227, 37, 8427)], 64, (CHAR*)".so", 4, full);
 			extTools_Quote(full, 4096, (void*)cmd, 8192);
 			extTools_Add((CHAR*)" ", 2, (void*)cmd, 8192);
 		}

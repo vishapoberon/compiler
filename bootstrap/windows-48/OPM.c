@@ -1,4 +1,4 @@
-/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/12/02] for gcc LP64 on gentoo xnrtspaSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -280,7 +280,7 @@ static void OPM_ScanOptions (CHAR *s, ADDRESS s__len)
 	i = 1;
 	while (s[__X_AT(i, s__len, (CHAR*)"../../src/compiler/OPM.Mod", 27, (CHAR*)"OPM", 4, 269, 13, 8430)] != 0x00) {
 		switch (s[__X_AT(i, s__len, (CHAR*)"../../src/compiler/OPM.Mod", 27, (CHAR*)"OPM", 4, 270, 14, 8454)]) {
-			case 'n':
+			case 'n': 
 				OPM_Options = OPM_Options ^ 0x02;
 				break;
 			case 'p': 

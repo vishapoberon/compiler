@@ -1,4 +1,4 @@
-/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/12/02] for gcc LP64 on gentoo xnrtspaSF */
 
 #ifndef Modules__h
 #define Modules__h

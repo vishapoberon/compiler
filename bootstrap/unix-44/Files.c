@@ -1,4 +1,4 @@
-/* voc 5.4.3 [2026/11/29] for gcc LP64 on gentoo xnrtspaSF */
+/* voc 5.4.3 [2026/12/02] for gcc LP64 on gentoo xnrtspaSF */
 
 #define SHORTINT INT8
 #define INTEGER  INT16
@@ -1133,10 +1133,22 @@ void Files_ReadLInt (Files_Rider *R, ADDRESS *R__typ, INT32 *x)
 void Files_ReadSet (Files_Rider *R, ADDRESS *R__typ, UINT32 *x)
 {
 	CHAR b[4];
-	INT32 l;
+	INT16 byte, bit, value;
 	Files_ReadBytes(&*R, R__typ, (void*)b, 4, 4);
-	l = (((INT16)b[0] + __ASHL((INT16)b[1], 8)) + __ASHL(b[2], 16)) + __ASHL(b[3], 24);
-	*x = (UINT32)l;
+	*x = 0x0;
+	byte = 0;
+	while (byte <= 3) {
+		value = (INT16)b[__X_AT(byte, 4, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 748, 22, 27244)];
+		bit = 0;
+		while (bit <= 7) {
+			if (__ODD(value)) {
+				*x |= __SETOF(__ASHL(byte, 3) + bit,32);
+			}
+			value = __ASHR(value, 1);
+			bit += 1;
+		}
+		byte += 1;
+	}
 }
 
 void Files_ReadReal (Files_Rider *R, ADDRESS *R__typ, REAL *x)
@@ -1161,12 +1173,12 @@ void Files_ReadString (Files_Rider *R, ADDRESS *R__typ, CHAR *x, ADDRESS x__len)
 	do {
 		Files_Read(&*R, R__typ, (void*)&ch);
 		if (i < x__len - 1) {
-			x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 766, 30, 27898)] = ch;
+			x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 771, 30, 27921)] = ch;
 			i += 1;
 		}
 	} while (!(ch == 0x00));
 	if (x__len > 0) {
-		x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 768, 26, 27963)] = 0x00;
+		x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 773, 26, 27986)] = 0x00;
 	}
 }
 
@@ -1183,17 +1195,17 @@ void Files_ReadLine (Files_Rider *R, ADDRESS *R__typ, CHAR *x, ADDRESS x__len)
 			break;
 		}
 		if (i < x__len - 1) {
-			x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 778, 30, 28250)] = ch;
+			x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 783, 30, 28273)] = ch;
 			i += 1;
 		} else {
 			truncated = 1;
 		}
 	}
-	if ((((!truncated && i > 0)) && x[__X_AT(i - 1, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 781, 34, 28415)] == 0x0d)) {
+	if ((((!truncated && i > 0)) && x[__X_AT(i - 1, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 786, 34, 28438)] == 0x0d)) {
 		i -= 1;
 	}
 	if (x__len > 0) {
-		x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 782, 26, 28469)] = 0x00;
+		x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 787, 26, 28492)] = 0x00;
 	}
 }
 
@@ -1244,12 +1256,21 @@ void Files_WriteLInt (Files_Rider *R, ADDRESS *R__typ, INT32 x)
 void Files_WriteSet (Files_Rider *R, ADDRESS *R__typ, UINT32 x)
 {
 	CHAR b[4];
-	INT32 i;
-	i = (INT32)x;
-	b[0] = __CHR(i);
-	b[1] = __CHR(__ASHR(i, 8));
-	b[2] = __CHR(__ASHR(i, 16));
-	b[3] = __CHR(__ASHR(i, 24));
+	INT16 byte, bit, value;
+	byte = 0;
+	while (byte <= 3) {
+		value = 0;
+		bit = 8;
+		while (bit > 0) {
+			bit -= 1;
+			value = __ASHL(value, 1);
+			if (__IN(__ASHL(byte, 3) + bit, x, 32)) {
+				value += 1;
+			}
+		}
+		b[__X_AT(byte, 4, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 831, 9, 29909)] = __CHR(value);
+		byte += 1;
+	}
 	Files_WriteBytes(&*R, R__typ, (void*)b, 4, 4);
 }
 
@@ -1271,7 +1292,7 @@ void Files_WriteString (Files_Rider *R, ADDRESS *R__typ, CHAR *x, ADDRESS x__len
 {
 	INT16 i;
 	i = 0;
-	while (x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 841, 13, 30311)] != 0x00) {
+	while (x[__X_AT(i, x__len, (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 849, 13, 30375)] != 0x00) {
 		i += 1;
 	}
 	Files_WriteBytes(&*R, R__typ, (void*)x, x__len * 1, i + 1);
@@ -1288,7 +1309,7 @@ void Files_WriteNum (Files_Rider *R, ADDRESS *R__typ, INT64 x)
 
 void Files_GetName (Files_File f, CHAR *name, ADDRESS name__len)
 {
-	__COPY(((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 853, 13, 30653))->workName, name, name__len);
+	__COPY(((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 861, 13, 30717))->workName, name, name__len);
 }
 
 static void Files_CloseOSFile (Files_File f)
@@ -1296,19 +1317,19 @@ static void Files_CloseOSFile (Files_File f)
 	Files_File prev = NIL;
 	INT16 error;
 	if (Files_files == (void *) f) {
-		Files_files = ((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 860, 33, 30867))->next;
+		Files_files = ((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 868, 33, 30931))->next;
 	} else {
 		prev = (Files_File)Files_files;
-		while ((prev != NIL && ((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 863, 33, 30935))->next != (void *) f)) {
-			prev = (Files_File)((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 863, 59, 30961))->next;
+		while ((prev != NIL && ((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 871, 33, 30999))->next != (void *) f)) {
+			prev = (Files_File)((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 871, 59, 31025))->next;
 		}
-		if (((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 864, 14, 30985))->next != NIL) {
-			((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 864, 35, 31006))->next = ((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 864, 45, 31016))->next;
+		if (((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 872, 14, 31049))->next != NIL) {
+			((Files_File)__NIL_AT((ADDRESS)(prev), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 872, 35, 31070))->next = ((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 872, 45, 31080))->next;
 		}
 	}
-	error = Platform_Close(((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 866, 30, 31064))->fd);
-	((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 867, 6, 31075))->fd = -1;
-	((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 867, 22, 31091))->state = 1;
+	error = Platform_Close(((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 874, 30, 31128))->fd);
+	((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 875, 6, 31139))->fd = -1;
+	((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 875, 22, 31155))->state = 1;
 	Heap_FileCount -= 1;
 }
 
@@ -1317,10 +1338,10 @@ static void Files_Finalize (SYSTEM_PTR o)
 	Files_File f = NIL;
 	INT32 res;
 	f = (Files_File)(ADDRESS)o;
-	if (((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 874, 9, 31264))->fd >= 0) {
+	if (((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 882, 9, 31328))->fd >= 0) {
 		Files_CloseOSFile(f);
-		if (((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 876, 11, 31310))->tempFile) {
-			res = Platform_Unlink((void*)((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 876, 50, 31349))->workName, 256);
+		if (((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 884, 11, 31374))->tempFile) {
+			res = Platform_Unlink((void*)((Files_File)__NIL_AT((ADDRESS)(f), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 884, 50, 31413))->workName, 256);
 		}
 	}
 }
@@ -1332,16 +1353,16 @@ BOOLEAN Files_GetSearchPath (CHAR *path, ADDRESS path__len)
 		if (Strings_Length(((struct {
 			ADDRESS len[1];
 			CHAR data[1];
-		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 884, 35, 31541))->data, ((struct {
+		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 892, 35, 31605))->data, ((struct {
 			ADDRESS len[1];
 			CHAR data[1];
-		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 884, 35, 31541))->len[0]) >= path__len) {
+		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 892, 35, 31605))->len[0]) >= path__len) {
 			return 0;
 		}
 		__COPY(((struct {
 			ADDRESS len[1];
 			CHAR data[1];
-		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 885, 22, 31601))->data, path, path__len);
+		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 893, 22, 31665))->data, path, path__len);
 	}
 	return 1;
 }
@@ -1355,10 +1376,10 @@ void Files_SetSearchPath (CHAR *path, ADDRESS path__len)
 		__COPY(path, ((struct {
 			ADDRESS len[1];
 			CHAR data[1];
-		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 895, 28, 31861))->data, ((struct {
+		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 903, 28, 31925))->data, ((struct {
 			ADDRESS len[1];
 			CHAR data[1];
-		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 895, 28, 31861))->len[0]);
+		} *)__NIL_AT((ADDRESS)(Files_SearchPath), (CHAR*)"../../src/library/Files.Mod", 28, (CHAR*)"Files", 6, 903, 28, 31925))->len[0]);
 	} else {
 		Files_SearchPath = NIL;
 	}
