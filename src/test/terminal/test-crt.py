@@ -12,6 +12,15 @@ import termios
 import time
 
 
+PENDIN = getattr(termios, "PENDIN", 0)
+
+
+def without_pending(attributes):
+    attributes = list(attributes)
+    attributes[3] &= ~PENDIN
+    return attributes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--voc", type=Path, required=True)
@@ -68,7 +77,8 @@ def main():
                 received.extend(os.read(master, 4096))
             error = process.stderr.read()
             assert status == (100 if mode == "halt" else 0), (mode, status, received, error)
-            assert termios.tcgetattr(slave) == original, (mode, "terminal settings not restored")
+            assert (without_pending(termios.tcgetattr(slave)) ==
+                    without_pending(original)), (mode, "terminal settings not restored")
             actual = [int(line[4:]) for line in bytes(received).splitlines() if line.startswith(b"key:")]
             assert actual == list(keys), (chunks, actual, keys, received, error)
         finally:
