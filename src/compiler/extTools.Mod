@@ -331,6 +331,10 @@ PROCEDURE LinkMain*(VAR moduleName: ARRAY OF CHAR; statically: BOOLEAN; addition
     Platform.GetEnv("LDFLAGS", LDFLAGS);
     Strings.Append(LDFLAGS, cmd);
     Strings.Append(" ", cmd);
+    IF (Configuration.os = "darwin") & ~statically THEN
+      (* Leave room for install_name_tool to rewrite the library path. *)
+      Strings.Append(" -Wl,-headerpad_max_install_names ", cmd)
+    END;
 
     IF statically THEN
       IF Configuration.os = "darwin" THEN
