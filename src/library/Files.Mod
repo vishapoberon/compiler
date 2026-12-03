@@ -741,11 +741,16 @@ Especially Length would become fairly complex.
 
   PROCEDURE ReadSet* (VAR R: Rider; VAR x: SET);
   (* Reads 32 bits as a SET value (even on 64 bit systems. See Oakwood appendix 1.2.5.4 *)
-    VAR b: ARRAY 4 OF CHAR; l: LONGINT;
+    VAR b: ARRAY 4 OF CHAR; byte, bit, value: INTEGER;
   BEGIN ReadBytes(R, b, 4);
-    (* Need to read via a LONGINT to provide correct behaviour for 64 bit sets. *)
-    l := ORD(b[0]) + ORD(b[1])*100H + ORD(b[2])*10000H + ORD(b[3])*1000000H;
-    x := SYSTEM.VAL(SET, l)
+    x := {};
+    FOR byte := 0 TO 3 DO
+      value := ORD(b[byte]);
+      FOR bit := 0 TO 7 DO
+        IF ODD(value) THEN INCL(x, byte*8 + bit) END;
+        value := value DIV 2
+      END
+    END
   END ReadSet;
 
   PROCEDURE ReadReal* (VAR R: Rider; VAR x: REAL);
@@ -813,15 +818,18 @@ Especially Length would become fairly complex.
   END WriteLInt;
 
   PROCEDURE WriteSet* (VAR R: Rider; x: SET);
-    VAR b: ARRAY 4 OF CHAR; i: LONGINT;
+    (* Writes the low 32 bits as little-endian bytes, independently of SIZE(SET). *)
+    VAR b: ARRAY 4 OF CHAR; byte, bit, value: INTEGER;
   BEGIN
-    IF SIZE(SET) = SIZE(INTEGER) THEN
-      i := SYSTEM.VAL(INTEGER, x);
-    ELSE
-      i := SYSTEM.VAL(LONGINT, x);  (* same byte width: endian-neutral reinterpret *)
+    FOR byte := 0 TO 3 DO
+      value := 0; bit := 8;
+      WHILE bit > 0 DO
+        DEC(bit);
+        value := value*2;
+        IF (byte*8 + bit) IN x THEN INC(value) END
+      END;
+      b[byte] := CHR(value)
     END;
-
-    b[0] := CHR(i); b[1] := CHR(i DIV 100H); b[2] := CHR(i DIV 10000H); b[3] := CHR(i DIV 1000000H);
     WriteBytes(R, b, 4);
   END WriteSet;
 

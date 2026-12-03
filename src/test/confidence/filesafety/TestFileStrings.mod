@@ -4,6 +4,7 @@ MODULE TestFileStrings;
   VAR file: Files.File; rider: Files.Rider; i: LONGINT;
     guarded: RECORD before: CHAR; text: ARRAY 4 OF CHAR; after: CHAR END;
     one: ARRAY 1 OF CHAR; large: ARRAY Long+1 OF CHAR;
+    bytes: ARRAY 4 OF CHAR; set: SET;
 
   PROCEDURE -EmptyString(VAR r: Files.Rider)
     'Files_ReadString(r, r__typ, (CHAR*)0, 0)';
@@ -69,5 +70,20 @@ BEGIN
   Files.ReadLine(rider, guarded.text); ASSERT(guarded.text = "xy"); Guard;
   Files.Set(rider, file, 0); Files.ReadLine(rider, one); ASSERT(one[0] = 0X);
   ASSERT(Files.Pos(rider) = 10);
+
+  file := Files.New(""); Files.Set(rider, file, 0);
+  Files.WriteSet(rider, {0, 8, 16, 24, 31});
+  Files.WriteSet(rider, {});
+  Files.WriteSet(rider, {0..31});
+  Files.Set(rider, file, 0);
+  Files.ReadBytes(rider, bytes, 4);
+  ASSERT((ORD(bytes[0]) = 1) & (ORD(bytes[1]) = 1) &
+    (ORD(bytes[2]) = 1) & (ORD(bytes[3]) = 81H));
+  Files.Set(rider, file, 0);
+  Files.ReadSet(rider, set); ASSERT(set = {0, 8, 16, 24, 31});
+  Files.ReadSet(rider, set); ASSERT(set = {});
+  Files.ReadSet(rider, set); ASSERT(set = {0..31});
+  ASSERT(Files.Pos(rider) = 12);
+
   Out.String("bounded file string tests passed"); Out.Ln
 END TestFileStrings.
