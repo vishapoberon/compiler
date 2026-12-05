@@ -117,10 +117,9 @@ BEGIN
   Fail("Build the dependency first; set VOC_MODULE_PATH/VOCLIBDIR for library directories.")
 END FindLibrary;
 
-PROCEDURE IsTCC(): BOOLEAN;
-  VAR compiler: Path; i, start: INTEGER;
+PROCEDURE IsTCC(VAR compiler: Path): BOOLEAN;
+  VAR i, start: INTEGER;
 BEGIN
-  Platform.GetEnv("CC", compiler);
   IF compiler = "" THEN RETURN Configuration.compiler = "tcc" END;
   i := 0; start := 0;
   WHILE (compiler[i] # 0X) & (compiler[i] # " ") DO
@@ -168,7 +167,7 @@ BEGIN
   IF compiler = "" THEN COPY(Configuration.compile, s) ELSE COPY(compiler, s) END;
   (* -iquote resolves generated quoted includes without shadowing system headers.
      TCC and MSVC have no quote-only include option. *)
-  IF IsTCC() OR (Configuration.compiler = "msc") OR (Configuration.compiler = "MSC") THEN
+  IF IsTCC(compiler) OR (Configuration.compiler = "msc") OR (Configuration.compiler = "MSC") THEN
     Strings.Append(' -I "', s)
   ELSE
     Strings.Append(' -iquote "', s)
@@ -197,7 +196,7 @@ BEGIN
   (* SYSTEM.VAL uses type punning. Do not override the chosen C language mode.
      TCC has no quote-only include option; keep module headers first with -I. *)
   Add(" -fno-strict-aliasing -fPIC ", cmd); SearchPath(path); pos := 0;
-  IF IsTCC() THEN include := " -I" ELSE include := " -iquote" END;
+  IF IsTCC(compiler) THEN include := " -I" ELSE include := " -iquote" END;
   WHILE NextDirectory(path, pos, dir) DO
     Add(include, cmd); Quote(dir, cmd)
   END;
@@ -211,7 +210,8 @@ BEGIN
   Platform.GetEnv("LDFLAGS", LDFLAGS); Add(" ", cmd); Add(LDFLAGS, cmd);
   OpenMPFlags(cmd, TRUE);
   (* No as-needed dropping: even type-only imports have Oberon initializers. *)
-  IF ~IsTCC() THEN Add(" -Wl,--no-as-needed ", cmd) END;
+  Platform.GetEnv("CC", path);
+  IF ~IsTCC(path) THEN Add(" -Wl,--no-as-needed ", cmd) END;
   Add(" -Wl,--enable-new-dtags ", cmd);
   Platform.GetEnv("VOC_RUNPATH", path);
   IF path = "" THEN path := "$ORIGIN:"; Add(OPM.LibraryDir, path) END;

@@ -36,7 +36,7 @@ export void extTools_GenerateLauncher (CHAR *moduleName, ADDRESS moduleName__len
 static void extTools_HostLine (Files_Rider *rider, ADDRESS *rider__typ, CHAR *text, ADDRESS text__len);
 static void extTools_InitialiseCompilerCommand (CHAR *s, ADDRESS s__len, CHAR *additionalopts, ADDRESS additionalopts__len);
 static BOOLEAN extTools_IsCore (CHAR *name, ADDRESS name__len);
-static BOOLEAN extTools_IsTCC (void);
+static BOOLEAN extTools_IsTCC (CHAR *compiler);
 static void extTools_LibraryName (CHAR *name, ADDRESS name__len, CHAR *extension, ADDRESS extension__len, CHAR *file, ADDRESS file__len);
 export void extTools_LinkLauncher (CHAR *moduleName, ADDRESS moduleName__len, BOOLEAN embedded);
 export void extTools_LinkMain (CHAR *moduleName, ADDRESS moduleName__len, BOOLEAN statically, CHAR *additionalopts, ADDRESS additionalopts__len);
@@ -243,23 +243,21 @@ static void extTools_FindLibrary (CHAR *name, ADDRESS name__len, CHAR *extension
 	__DEL(extension);
 }
 
-static BOOLEAN extTools_IsTCC (void)
+static BOOLEAN extTools_IsTCC (CHAR *compiler)
 {
-	extTools_Path compiler;
 	INT16 i, start;
-	Platform_GetEnv((CHAR*)"CC", 3, (void*)compiler, 4096);
 	if (compiler[0] == 0x00) {
 		return 0;
 	}
 	i = 0;
 	start = 0;
-	while ((compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 126, 19, 4168)] != 0x00 && compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 126, 40, 4189)] != ' ')) {
-		if (compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 127, 17, 4218)] == '/') {
+	while ((compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 125, 19, 4135)] != 0x00 && compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 125, 40, 4156)] != ' ')) {
+		if (compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 126, 17, 4185)] == '/') {
 			start = i + 1;
 		}
 		i += 1;
 	}
-	return (((((i - start == 3 && compiler[__X_AT(start, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 130, 38, 4307)] == 't')) && compiler[__X_AT(start + 1, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 131, 15, 4337)] == 'c')) && compiler[__X_AT(start + 2, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 131, 45, 4367)] == 'c');
+	return (((((i - start == 3 && compiler[__X_AT(start, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 129, 38, 4274)] == 't')) && compiler[__X_AT(start + 1, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 130, 15, 4304)] == 'c')) && compiler[__X_AT(start + 2, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 130, 45, 4334)] == 'c');
 }
 
 static void extTools_OpenMPFlags (CHAR *cmd, ADDRESS cmd__len, BOOLEAN linking)
@@ -284,8 +282,8 @@ static void extTools_OpenMPFlags (CHAR *cmd, ADDRESS cmd__len, BOOLEAN linking)
 		} else {
 			i = 0;
 			start = 0;
-			while ((compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 146, 23, 4966)] != 0x00 && compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 146, 44, 4987)] != ' ')) {
-				if (compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 147, 21, 5020)] == '/') {
+			while ((compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 145, 23, 4933)] != 0x00 && compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 145, 44, 4954)] != ' ')) {
+				if (compiler[__X_AT(i, 4096, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 146, 21, 4987)] == '/') {
 					start = i + 1;
 				}
 				i += 1;
@@ -322,7 +320,7 @@ static void extTools_InitialiseCompilerCommand (CHAR *s, ADDRESS s__len, CHAR *a
 	} else {
 		__COPY(compiler, s, s__len);
 	}
-	if (extTools_IsTCC()) {
+	if (extTools_IsTCC(compiler)) {
 		Strings_Append((CHAR*)" -I \"", 6, (void*)s, s__len);
 	} else {
 		Strings_Append((CHAR*)" -iquote \"", 11, (void*)s, s__len);
@@ -356,7 +354,7 @@ static void extTools_ModularCommand (CHAR *cmd)
 	extTools_Add((CHAR*)" -fno-strict-aliasing -fPIC ", 29, (void*)cmd, 8192);
 	extTools_SearchPath(path);
 	pos = 0;
-	if (extTools_IsTCC()) {
+	if (extTools_IsTCC(compiler)) {
 		__MOVE(" -I", include, 4);
 	} else {
 		__MOVE(" -iquote", include, 9);
@@ -379,7 +377,8 @@ static void extTools_ModularLinkFlags (CHAR *cmd)
 	extTools_Add((CHAR*)" ", 2, (void*)cmd, 8192);
 	extTools_Add(extTools_LDFLAGS, 8192, (void*)cmd, 8192);
 	extTools_OpenMPFlags((void*)cmd, 8192, 1);
-	if (!extTools_IsTCC()) {
+	Platform_GetEnv((CHAR*)"CC", 3, (void*)path, 4096);
+	if (!extTools_IsTCC(path)) {
 		extTools_Add((CHAR*)" -Wl,--no-as-needed ", 21, (void*)cmd, 8192);
 	}
 	extTools_Add((CHAR*)" -Wl,--enable-new-dtags ", 25, (void*)cmd, 8192);
@@ -399,8 +398,8 @@ static void extTools_Dependencies (CHAR *cmd)
 	extTools_Path full;
 	i = 0;
 	while (i < OPM_SharedImportCount) {
-		if (!extTools_IsCore(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 226, 34, 8382)], 64)) {
-			extTools_FindLibrary(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 227, 37, 8427)], 64, (CHAR*)".so", 4, full);
+		if (!extTools_IsCore(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 226, 34, 8400)], 64)) {
+			extTools_FindLibrary(OPM_SharedImports[__X_AT(i, 64, (CHAR*)"../../src/compiler/extTools.Mod", 32, (CHAR*)"extTools", 9, 227, 37, 8445)], 64, (CHAR*)".so", 4, full);
 			extTools_Quote(full, 4096, (void*)cmd, 8192);
 			extTools_Add((CHAR*)" ", 2, (void*)cmd, 8192);
 		}
