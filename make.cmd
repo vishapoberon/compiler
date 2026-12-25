@@ -330,6 +330,7 @@ cd %BUILDDIR%\%MODEL%
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/MathL.Mod
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/runtime/Texts.Mod
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/Oberon.Mod
+%ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/QRCode.Mod                      || exit /b
 %ROOTDIR%\%OBECOMP% -Ffs -O%MODEL% ../../../src/library/terminal/crt.Mod                  || exit /b
 cd %ROOTDIR%
 goto :eof

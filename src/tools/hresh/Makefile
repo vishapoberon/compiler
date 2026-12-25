@@ -50,7 +50,7 @@ include $(ROOT)/src/tools/make/modular-libraries.mk
 # libc-backed ports remain in the ordinary library profile. Only bindings to
 # additional native libraries belong to the explicitly requested add-on.
 TERMINAL_SOURCES = $(addprefix $(TERMINAL)/,$(addsuffix .Mod,$(MODULAR_TERMINAL)))
-STANDARD_SOURCES = $(addprefix $(ROOT)/src/library/,$(addsuffix .Mod,Out In Files Math MathL Oberon Reals Strings))
+STANDARD_SOURCES = $(addprefix $(ROOT)/src/library/,$(addsuffix .Mod,Out In Files Math MathL Oberon Reals Strings QRCode))
 LIBRARY_SOURCES = $(addprefix $(ROOT)/src/library/,$(addsuffix .Mod,$(MODULAR_CLI))) \
  $(addprefix $(ROOT)/src/ports/v4/,$(addsuffix .Mod,$(MODULAR_V4))) \
  $(addprefix $(ROOT)/src/ports/ooc/,$(addsuffix .Mod,$(MODULAR_OOC) C$(C_MODEL))) \
@@ -163,7 +163,7 @@ $(MODULES)/modules.stamp: $(MODULES)/libvoc-core-O$(MODEL).so $(wildcard $(ROOT)
 	cd "$(MODULES)" && for name in Reals Strings; do $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/$$name.Mod" || exit; done
 	cd "$(MODULES)" && $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/Files.Mod"
 	cd "$(MODULES)" && $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/In.Mod"
-	cd "$(MODULES)" && for name in Math MathL; do $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/$$name.Mod" || exit; done
+	cd "$(MODULES)" && for name in Math MathL QRCode; do $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/$$name.Mod" || exit; done
 	cd "$(MODULES)" && for name in Texts; do $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/runtime/$$name.Mod" || exit; done
 	cd "$(MODULES)" && $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/library/Oberon.Mod"
 	cd "$(MODULES)" && $(LIBRARY_ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/runtime/VT100.Mod"
@@ -328,6 +328,7 @@ test: all test-commands test-unload
 	"$(BUILD)/compatibility/CompatMain"
 
 test-library: libraries
+	$(MAKE) -C "$(ROOT)/src/test/qrcode" test VOC="$(NEWVOC)" VOCROOT="$(VOCROOT)" VOCLIBDIR="$(MODULES)" SYMBOLS="$(MODULES)" MODEL=$(MODEL) FLAGS=-smD BUILD="$(BUILD)/qrcode-tests"
 	@if [ "$(MODEL)" = 2 ]; then $(ENV) python3 "$(ROOT)/src/ports/polpo/check-codecs.py" --shared --voc "$(NEWVOC)" --build "$(BUILD)/picture-tests"; fi
 	cd "$(BUILD)" && $(ENV) "$(NEWVOC)" -O$(MODEL) -sFl "$(ROOT)/src/test/confidence/library/ZlibTest.Mod"
 	cd "$(BUILD)" && $(ENV) "$(NEWVOC)" -O$(MODEL) -smD "$(ROOT)/src/test/confidence/library/TestZlib.mod" && ./TestZlib

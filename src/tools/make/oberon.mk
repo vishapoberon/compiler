@@ -254,6 +254,7 @@ runtime: FORCE
 	cd $(BUILDDIR)/$(MODEL); "$(ROOTDIR)/$(OBECOMP)" -Fs -O$(MODEL) ../../../src/library/MathL.Mod
 	cd $(BUILDDIR)/$(MODEL); "$(ROOTDIR)/$(OBECOMP)" -Fs -O$(MODEL) ../../../src/runtime/Texts.Mod
 	cd $(BUILDDIR)/$(MODEL); "$(ROOTDIR)/$(OBECOMP)" -Fs -O$(MODEL) ../../../src/library/Oberon.Mod
+	cd $(BUILDDIR)/$(MODEL); "$(ROOTDIR)/$(OBECOMP)" -Fs -O$(MODEL) ../../../src/library/QRCode.Mod
 
 
 cli:
@@ -400,6 +401,7 @@ confidence:
 	if [ "$(PLATFORM)" = "unix" ] ; then cd src/test/platform; $(RUNTEST); fi
 	if [ "$(PLATFORM)" = "unix" ] ; then cd src/test/terminal; $(RUNTEST); fi
 	@if [ "$(PLATFORM)" = unix ]; then for model in 2 C; do $(STAGED_ENV) $(MAKE) -C src/test/random test VOC="$(ROOTDIR)/install/bin/$(OBECOMP)" VOCROOT="$(ROOTDIR)/install" MODEL=$$model BUILD="$(ROOTDIR)/$(BUILDDIR)/random-tests/$$model" || exit; done; fi
+	@if [ "$(PLATFORM)" = unix ]; then for model in 2 C; do $(STAGED_ENV) $(MAKE) -C src/test/qrcode test VOC="$(ROOTDIR)/install/bin/$(OBECOMP)" VOCROOT="$(ROOTDIR)/install" MODEL=$$model BUILD="$(ROOTDIR)/$(BUILDDIR)/qrcode-tests/$$model" || exit; done; fi
 	@if [ "$(PLATFORM)" = unix ]; then $(STAGED_ENV) sh src/tools/make/python.sh src/tools/none/test-editor.py "$(ROOTDIR)/install/bin/none" --voc "$(ROOTDIR)/install/bin/$(OBECOMP)" --work "$(ROOTDIR)/$(BUILDDIR)/editor-tests"; fi
 	if [ "$(PLATFORM)" = "unix" ] && [ "$$(uname -s)" = "Linux" ] ; then cd src/test/confidence/platformwrite; $(RUNTEST); fi
 	@printf '\n\n--- Confidence tests passed ---\n\n'

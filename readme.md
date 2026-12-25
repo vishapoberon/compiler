@@ -9,7 +9,8 @@ Oberon programs under Unix, Mac or Windows. Vishap Oberon includes
 libraries from the Ulm, oo2c and Ofront Oberon compilers, as well as
 default libraries complying with the Oakwood Guidelines for Oberon-2 compilers.
 
-[Release notes for 5.4.3](doc/ReleaseNotes-5.4.3.md) ·
+[Release notes for 5.4.4](doc/ReleaseNotes-5.4.4.md) ·
+[5.4.3 release notes](doc/ReleaseNotes-5.4.3.md) ·
 [5.4.2 release notes](doc/ReleaseNotes-5.4.2.md) ·
 [5.4.1 release notes](doc/ReleaseNotes-5.4.1.md) ·
 [5.4 release notes](doc/ReleaseNotes-5.4.md) ·
@@ -18,6 +19,9 @@ default libraries complying with the Oakwood Guidelines for Oberon-2 compilers.
 [5.1 release notes](doc/ReleaseNotes-5.1.md) ·
 [5.0 release notes](doc/ReleaseNotes-5.0.md) ·
 [4.0 release history](doc/ReleaseNotes-4.0.md)
+
+Version 5.4.4 adds a [native QR code encoder](doc/QRCode.md), with all 40 symbol
+versions, four error-correction levels and automatic mask selection.
 
 Version 5.4.3 adds console-game keyboard input to `crt`, improves VT100 output,
 and repairs MersenneTwister seeding, ranges and numeric conversions. See
